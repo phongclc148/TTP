@@ -1,8 +1,26 @@
-<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>TTP · Medical Image Analyzer</title>
-<link rel="stylesheet" href="/static/style.css">
-<header><b>TTP</b> Medical Image Analyzer</header><main><h1>Image workspace</h1><article><aside><form id="controls"><label for="source">Image source</label><select id="source"><option value="CT">CT sample</option><option value="MR">MRI sample</option><option>Upload</option></select>
-<div id="uploads" hidden><label for="file">De-identified DICOM files</label><input type="file" multiple id="file"><label for="slice">Image</label><select id="slice"></select></div>
-<label for="mode">Processing</label><select id="mode"><option>Original</option><option>Smooth</option><option>Edges</option><option>Clusters</option></select>
-<label for="center">Window center</label><input type="number" step="any" id="center" placeholder="Automatic"><label for="width">Window width</label><input type="number" step="any" min=".001" id="width" placeholder="Automatic"><button id="apply">Apply settings</button></form></aside>
-<section><div class="views"><figure><figcaption>Original</figcaption><img id="orig" alt="Windowed original image"></figure><figure><figcaption>Processed</figcaption><img id="out" alt="Processed image"></figure></div><h3>Intensity histogram</h3><canvas id="hist" width="800" height="64"></canvas><p id="status" role="status"></p><a id="download" hidden download="TTP-result.png">Download processed PNG</a></section></article><p><small>Educational demo · CT and MR samples from pydicom · Uploaded images are processed transiently.</small></p></main>
-<script src="/static/viewer.js"></script></html>
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TTP · Medical Image Analyzer</title><link rel="stylesheet" href="/static/style.css?v=2"></head>
+<body><header><strong><svg viewBox="0 0 36 36" width="34" height="34"><rect width="36" height="36" rx="10" fill="#6ce3ca"/><path d="M4 19h7l4-11 6 21 4-10h7" fill="none" stroke="#133431" stroke-width="3"/></svg>TTP</strong><span>Medical Image Analyzer</span><button id="open">＋ Open images</button><input type="file" accept=".dcm,.dicom,.ima,image/jpeg,image/png,image/webp,image/bmp" hidden multiple id="files"></header>
+<main><div id="landing">
+<div class="welcome"><small>IMAGE WORKSPACE</small><h1>Explore your scan</h1><p>Compare filters, measure structures and export a report.</p></div>
+<div id="drop"><svg width="76" height="76" viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><rect x="8" y="8" width="64" height="64" rx="16" fill="#d7f5eb" stroke="none"/><path d="M24 46v10h32V46M40 47V23M29 34l11-11 11 11"/></svg>
+<h2>Drop images here</h2><p>DICOM CT/MR · JPEG · PNG · WebP · BMP</p><button class="primary" id="browse">Choose files</button><p>Up to 20 MB each. Use de-identified images.</p></div>
+<div class="examples">Try a sample <button id="ct">CT scan ↗</button><button id="mr">MRI scan ↗</button></div></div>
+<div role="status" id="notice"></div>
+<div hidden id="studio">
+<div class="row"><h2 id="title"></h2><select id="slice" aria-label="Select image"></select><button id="close">Close</button><button id="png">Save PNG</button><button class="primary" id="pdf">↓ PDF report</button></div>
+<div class="layout"><aside><h3>Image settings</h3><label>Processing<select id="mode"><option>Original</option><option value="Smooth">Gaussian smoothing</option><option value="Median">Median denoise</option><option value="Edges">Sobel edges</option><option value="Clusters">K-means segmentation</option></select></label>
+<label id="blur" hidden>Sigma <output id="sv">1.0</output> px<input type="range" id="sigma" min=".2" max="5" step=".1" value="1"></label>
+<label>Window level<input type="number" id="center" step="any" placeholder="Auto"></label><label>Window width<input type="number" id="width" min=".0001" step="any" placeholder="Auto"></label>
+<button class="primary" id="apply">Apply settings</button><button id="reset">Reset settings</button>
+<h3>Image details</h3><dl id="meta"></dl></aside>
+<section><div class="toolbar"><button id="minus" aria-label="Zoom out">−</button><b id="zoom">100%</b><button id="plus" aria-label="Zoom in">＋</button><button id="fit">Fit</button><button id="pan">Pan</button><button id="length">Distance</button><button id="area">Area</button><button id="undo">Undo</button><button id="clear">Clear</button></div>
+<div class="pair"><figure>Original<canvas id="before"></canvas></figure><figure id="processed">Processed<canvas id="after"></canvas></figure></div>
+<div id="hint"></div><div id="measures"></div>
+</section></div>
+<section class="analysis"><div class="row"><h2>Intensity distribution</h2><select id="scale" aria-label="Histogram scale"><option>Log scale</option><option>Linear scale</option></select><button id="csv">↓ CSV</button></div>
+<p>Windowed grayscale · 0 = black, 255 = white · Hover or tap to inspect pixel counts.</p>
+<canvas id="hist"></canvas><div id="readout"></div><div class="scroll"><table id="stats"></table></div><div id="interpret"></div></section></div>
+<footer>TTP · Educational use only · Uploaded images are processed temporarily.</footer></main>
+<script src="/static/viewer.js?v=2"></script><script src="/static/report.js"></script></body></html>

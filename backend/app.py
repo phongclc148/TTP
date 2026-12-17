@@ -7,7 +7,10 @@ from processors import PROCESSORS
 import numpy as np
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from PIL import Image
-from pydicom import dcmread, examples
+from imaging import Scan
+from processors import GaussianFilter
+from threading import Semaphore
+from functools import wraps
 from pymongo import MongoClient
 from pymongo.errors import PyMongoError
 
@@ -27,36 +30,37 @@ def encode(array):
     return base64.b64encode(buf.getvalue()).decode()
 
 
+def histogram(image):
+    return np.bincount(image.ravel(), minlength=256).tolist()
+
+
+def serialize_processing(function):
+    lock = Semaphore(1)
+
+    @wraps(function)
+    def wrapped(*args, **kwargs):
+        with lock:
+            return function(*args, **kwargs)
+    return wrapped
+
+
 @app.post("/api/analyze")
+@serialize_processing
 def analyze(source: str = Form("CT"), mode: str = Form("Original"),
             center: float | None = Form(None), width: float | None = Form(None),
-            image: UploadFile | None = File(None)):
+            sigma: float = Form(1.0, ge=0.2, le=5), image: UploadFile | None = File(None)):
     if mode not in PROCESSORS:
         raise HTTPException(400, "Unknown processing mode.")
     try:
-        if source == "Upload":
-            if not image or not image.size or image.size > 8_000_000:
-                raise ValueError()
-            ds = dcmread(image.file)
-        else:
-            ds = {"CT": lambda: examples.ct, "MR": lambda: examples.mr}[source]()
-        if (ds.Modality not in ("CT", "MR") or ds.SamplesPerPixel != 1
-                or max(ds.Rows, ds.Columns) > 2048 or int(ds.get("NumberOfFrames", 1)) != 1
-                or ds.file_meta.TransferSyntaxUID.is_compressed):
-            raise ValueError()
-        raw = ds.pixel_array.astype(float) * float(ds.get("RescaleSlope", 1)) + float(ds.get("RescaleIntercept", 0))
-        low, high = np.percentile(raw, [1, 99])
-        w = width if width is not None else max(1, high-low)
-        c = center if center is not None else (high+low)/2
-        if w <= 0 or not np.isfinite([w,c]).all():
-            raise ValueError()
+        scan = Scan.read(source, image)
+        original, c, w = scan.window(center, width)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)[:160])
     except Exception:
-        raise HTTPException(400, "Use an uncompressed single-frame grayscale CT/MR DICOM up to 8 MB and 2048 × 2048, with a positive window width.")
-    original = np.uint8(np.clip((raw-c)/w+0.5, 0, 1)*255)
-    if ds.PhotometricInterpretation == "MONOCHROME1":
-        original = 255-original
-    result = PROCESSORS[mode].process(original)
-    record = dict(modality=str(ds.Modality), mode=mode, width=float(w), center=float(c))
+        raise HTTPException(400, "Cannot decode this image. Check file type and dimensions.")
+    processor = GaussianFilter(sigma) if mode == "Smooth" else PROCESSORS[mode]
+    result = processor.process(original)
+    record = dict(modality=scan.info["Type"], mode=mode, width=w, center=c, sigma=sigma)
     saved = False
     if db is not None:
         try:
@@ -65,4 +69,5 @@ def analyze(source: str = Form("CT"), mode: str = Form("Original"),
         except PyMongoError:
             pass
     return dict(**record, original=encode(original), processed=encode(result), saved=saved,
-                rows=ds.Rows, columns=ds.Columns, histogram=np.histogram(original,32,(0,256))[0].tolist())
+                rows=original.shape[0], columns=original.shape[1], info=scan.info,
+                spacing=scan.spacing, histogram=histogram(original), after=histogram(result))

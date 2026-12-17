@@ -3,7 +3,7 @@ from abc import ABC, abstractmethod
 
 import numpy as np
 from scipy import ndimage
-from scipy.cluster.vq import kmeans2
+
 
 
 class ImageProcessor(ABC):
@@ -24,27 +24,42 @@ class GaussianFilter(ImageProcessor):
         self._sigma = sigma
 
     def process(self, image):
-        return ndimage.gaussian_filter(image.astype(float), self._sigma).astype("uint8")
+        return ndimage.gaussian_filter(image.astype(np.float32), self._sigma).astype("uint8")
 
 
 class EdgeDetector(ImageProcessor):
     def process(self, image):
-        pixels = image.astype(float)
+        pixels = image.astype(np.float32)
         magnitude = np.hypot(ndimage.sobel(pixels, 0), ndimage.sobel(pixels, 1))
         return np.uint8(255 * magnitude / max(magnitude.max(), 1))
 
 
 class KMeansSegmenter(ImageProcessor):
     def process(self, image):
-        sample = image.ravel()[::max(1, image.size // 60000)].astype(float)
-        seeds = np.unique(np.percentile(sample, [10, 50, 90]))
-        means, _ = kmeans2(sample, seeds, minit="matrix")
-        centers = np.sort(means)
-        labels = np.digitize(image, (centers[1:] + centers[:-1]) / 2)
-        return np.uint8(255 * labels / max(1, len(centers) - 1))
+        # Weighted 1-D K-means on 256 gray levels avoids sampling bias.
+        counts = np.bincount(image.ravel(), minlength=256)
+        levels = np.flatnonzero(counts)
+        centers = np.linspace(levels[0], levels[-1], min(3, len(levels)))
+        for _ in range(30):
+            labels = np.abs(levels[:, None] - centers).argmin(axis=1)
+            updated = np.array([
+                np.average(levels[labels == i], weights=counts[levels[labels == i]])
+                for i in np.unique(labels)
+            ])
+            if len(updated) == len(centers) and np.allclose(updated, centers):
+                break
+            centers = updated
+        lut = np.abs(np.arange(256)[:, None] - centers).argmin(axis=1)
+        return np.uint8(255 * lut / max(1, len(centers)-1))[image]
+
+
+class MedianFilter(ImageProcessor):
+    def process(self, image):
+        return ndimage.median_filter(image, size=3)
 
 
 PROCESSORS = {
+    "Median": MedianFilter(),
     "Original": OriginalImage(),
     "Smooth": GaussianFilter(),
     "Edges": EdgeDetector(),
