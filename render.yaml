@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: ttp-analysis-trantrungphong20252311m
+    rootDir: backend
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python -m uvicorn app:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.10
+  - type: web
+    name: ttp-trantrungphong20252311m
+    rootDir: frontend
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python -m uvicorn app:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.10
+      - key: BACKEND_URL
+        value: https://ttp-analysis-trantrungphong20252311m.onrender.com

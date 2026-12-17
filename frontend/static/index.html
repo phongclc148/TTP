@@ -1,0 +1,8 @@
+<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>TTP · Medical Image Analyzer</title>
+<link rel="stylesheet" href="/static/style.css">
+<header><b>TTP</b> Medical Image Analyzer</header><main><h1>Image workspace</h1><article><aside><form id="controls"><label for="source">Image source</label><select id="source"><option value="CT">CT sample</option><option value="MR">MRI sample</option><option>Upload</option></select>
+<div id="uploads" hidden><label for="file">De-identified DICOM files</label><input type="file" multiple id="file"><label for="slice">Image</label><select id="slice"></select></div>
+<label for="mode">Processing</label><select id="mode"><option>Original</option><option>Smooth</option><option>Edges</option><option>Clusters</option></select>
+<label for="center">Window center</label><input type="number" step="any" id="center" placeholder="Automatic"><label for="width">Window width</label><input type="number" step="any" min=".001" id="width" placeholder="Automatic"><button id="apply">Apply settings</button></form></aside>
+<section><div class="views"><figure><figcaption>Original</figcaption><img id="orig" alt="Windowed original image"></figure><figure><figcaption>Processed</figcaption><img id="out" alt="Processed image"></figure></div><h3>Intensity histogram</h3><canvas id="hist" width="800" height="64"></canvas><p id="status" role="status"></p><a id="download" hidden download="TTP-result.png">Download processed PNG</a></section></article><p><small>Educational demo · CT and MR samples from pydicom · Uploaded images are processed transiently.</small></p></main>
+<script src="/static/viewer.js"></script></html>
