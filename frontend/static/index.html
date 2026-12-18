@@ -1,25 +1,250 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TTP · Spine Studio</title><link rel="stylesheet" href="/static/style.css"></head>
-<body><header><b><i>✚</i> TTP <span>Spine Studio</span></b><button id="home">New study</button></header>
-<main>
-<section id="start"><small>SPINE & POSTURE</small><h1>What are you examining?</h1><p>Choose an image type to open the right measurement tools.</p>
-<div class="cards">
-<button data-kind="MRI"><svg viewBox="0 0 180 120"><circle cx="90" cy="58" r="43"/><circle cx="90" cy="58" r="28"/><path d="M66 63h48l14 37H52Z M74 77h32 M64 89h52"/></svg><b>Spine MRI</b><span>Trace a centerline and measure disc height on sagittal views.</span></button>
-<button data-kind="X-ray"><svg viewBox="0 0 180 120"><rect x="49" y="10" width="82" height="99" rx="10"/><path d="M74 25q32 26 15 48t0 22 M70 33l19-9 M78 45l19-8 M84 56l19-4 M84 66l19 4 M77 77l19 8 M76 90l19 6"/></svg><b>Spine X-ray</b><span>Mark vertebral endplates and measure the Cobb angle.</span></button>
-<button data-kind="Camera"><svg viewBox="0 0 180 120"><path d="M49 37V16h22 M109 16h22v21 M49 82v21h22 M109 103h22V82 M62 88V60l17-6h22l17 6v28 M74 66v30h32V66 M90 55v40"/><circle cx="90" cy="36" r="13"/></svg><b>Posture photos</b><span>Check shoulder, hip and trunk alignment from three views.</span></button>
-</div></section>
-<section id="intake" hidden><small id="kind"></small><h1 id="heading"></h1><p id="guide"></p><div id="slots" class="cards"></div><p id="privacy"></p><button id="run" class="primary">Check images →</button></section>
-<div id="status" role="status"></div>
-<section id="workspace" hidden>
-<div class="bar"><select id="study" aria-label="Study image"></select><button id="replace">Change images</button><button class="primary" id="pdf">↓ PDF report</button></div>
-<p id="progress"></p><div class="layout"><div class="stage"><div class="bar"><button id="minus">−</button><span id="zoom">100%</span><button id="plus">+</button><button id="fit">Fit</button><button id="pan">Pan</button><button id="edit">Move points</button></div>
-<canvas id="canvas"></canvas><div class="controls"><label>Brightness<input id="bright" type="range" min="30" max="180" value="100"></label><label>Contrast<input id="contrast" type="range" min="30" max="200" value="100"></label></div></div>
-<aside><small>IMAGE CHECK</small><h2 id="state"></h2><p id="reason"></p><div id="metadata"></div>
-<label>View<select id="view"></select></label>
-<label class="confirm"><input type="checkbox" id="confirm"> <span id="confirmText"></span></label>
-<fieldset id="tools"><legend>Measurements</legend>
-<select id="method" aria-label="Measurement"></select><button id="mark">Draw</button><p id="help"></p>
-<div class="bar"><button id="finish">Finish</button><button id="undo">Undo</button><button id="reset">Clear</button></div>
-<div id="results"></div></fieldset></aside></div>
-</section><footer>Educational measurements only · Check the reference points and camera alignment before interpreting differences.</footer>
-</main>
-<script src="/static/report.js"></script><script type="module" src="/static/studio.js"></script></body></html>
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>TTP · Cột sống & tư thế</title>
+    <link rel="stylesheet" href="/static/style.css?v=vi" />
+  </head>
+  <body>
+    <header>
+      <b><i>✚</i> TTP <span>Cột sống & tư thế</span></b>
+      <nav>
+        <button id="home">Trang chủ</button
+        ><button id="manual">Hướng dẫn sử dụng</button>
+      </nav>
+    </header>
+    <main>
+      <div id="navrow" hidden>
+        <button id="back">← Quay lại</button><span id="crumb"></span>
+      </div>
+      <section id="start">
+        <small>PHÂN TÍCH HÌNH ẢNH</small>
+        <h1>Bạn muốn phân tích ảnh nào?</h1>
+        <p>Chọn loại ảnh để mở bộ công cụ đo phù hợp.</p>
+        <div class="cards">
+          <button data-kind="MRI">
+            <svg viewBox="0 0 180 120">
+              <circle cx="90" cy="58" r="43" />
+              <circle cx="90" cy="58" r="28" />
+              <path d="M66 63h48l14 37H52Z M74 77h32 M64 89h52" /></svg
+            ><b>MRI cột sống</b
+            ><span
+              >Vẽ đường tâm cột sống và đo chiều cao đĩa đệm trên lát cắt
+              dọc.</span
+            >
+          </button>
+          <button data-kind="X-ray">
+            <svg viewBox="0 0 180 120">
+              <rect x="49" y="10" width="82" height="99" rx="10" />
+              <path
+                d="M74 25q32 26 15 48t0 22 M70 33l19-9 M78 45l19-8 M84 56l19-4 M84 66l19 4 M77 77l19 8 M76 90l19 6"
+              /></svg
+            ><b>X-quang cột sống</b
+            ><span
+              >Đánh dấu mâm tận đốt sống để đo góc Cobb trên phim thẳng.</span
+            >
+          </button>
+          <button data-kind="Camera">
+            <svg viewBox="0 0 180 120">
+              <path
+                d="M49 37V16h22 M109 16h22v21 M49 82v21h22 M109 103h22V82 M62 88V60l17-6h22l17 6v28 M74 66v30h32V66 M90 55v40"
+              />
+              <circle cx="90" cy="36" r="13" /></svg
+            ><b>Ảnh tư thế</b
+            ><span
+              >Đo độ nghiêng vai, hông và thân từ ảnh trước, sau và
+              nghiêng.</span
+            >
+          </button>
+        </div>
+      </section>
+      <section id="intake" hidden>
+        <small id="kind"></small>
+        <h1 id="heading"></h1>
+        <p id="guide"></p>
+        <div id="slots" class="cards"></div>
+        <p id="privacy"></p>
+        <button id="run" class="primary">Kiểm tra ảnh →</button>
+        <button id="resume" hidden>Tiếp tục đo</button>
+      </section>
+      <section id="instructions" hidden>
+        <small>TTP · CỘT SỐNG VÀ TƯ THẾ</small>
+        <h1>Hướng dẫn sử dụng</h1>
+        <p>
+          Chọn loại ảnh trên trang chủ, tải ảnh lên và bấm <b>Kiểm tra ảnh</b>.
+          Dùng nút <b>Quay lại</b> hoặc phím tắt Alt + ← để về màn hình trước.
+        </p>
+        <article>
+          <h2>1. Chuẩn bị ảnh</h2>
+          <ul>
+            <li>
+              <b>MRI hoặc X-quang cột sống.</b> Chọn 1–8 ảnh cùng loại đã ẩn
+              thông tin cá nhân, tối đa 20 MB mỗi ảnh. Dùng DICOM thang xám đơn
+              khung không nén (tối đa 12 MP), hoặc JPEG, PNG, WebP (tối đa 16
+              MP). Phim được gửi tới máy chủ để xử lý tạm thời.
+            </li>
+            <li>
+              <b>Ảnh tư thế.</b> Chụp cùng một người đứng thẳng từ ba hướng
+              chính diện, sau lưng và nhìn nghiêng. Giữ máy ngang, cách người
+              chụp một khoảng cố định, lấy trọn đầu, vai và hông. Chọn đúng một
+              tệp JPEG, PNG hoặc WebP cho mỗi ô, tối đa 12 MB mỗi ảnh. Trình
+              duyệt xử lý ba ảnh này ngay trên thiết bị.
+            </li>
+          </ul>
+        </article>
+        <article>
+          <h2>2. Xác nhận hướng và điểm mốc</h2>
+          <p>
+            Dùng danh sách phía trên khung ảnh để chuyển ảnh. Nếu thấy
+            <b>Cần kiểm tra lại</b>, hãy đối chiếu loại phim, vùng cột sống và
+            hướng chụp trên ảnh gốc. Nếu ảnh sai loại hoặc thiếu mốc, bấm
+            <b>Đổi ảnh</b>.
+          </p>
+          <p>
+            Trên phim, chọn hướng chụp trước khi đo. Đổi hướng chụp sẽ xóa các
+            phép đo của ảnh đó. Với ảnh tư thế, chọn <b>Chỉnh mốc</b>, kéo điểm
+            vàng đến vị trí đúng rồi xác nhận lại. Hoàn tất xác nhận cho từng
+            ảnh.
+          </p>
+        </article>
+        <article>
+          <h2>3. Chọn phép đo</h2>
+          <ul>
+            <li>
+              <b>Góc Cobb.</b> Chọn X-quang, hướng Thẳng. Trên phim tư thế đứng,
+              bấm hai điểm dọc mâm tận trên của đốt đầu, rồi hai điểm dọc mâm
+              tận dưới của đốt cuối đoạn cong. Kết quả là góc nhỏ giữa hai
+              đường, từ 0° đến 90°.
+            </li>
+            <li>
+              <b>Chiều cao đĩa đệm.</b> Chọn MRI, hướng Dọc. Đặt hai mốc đối
+              diện nhau ở hai phía của đĩa đệm.
+            </li>
+            <li>
+              <b>Đường tâm cột sống.</b> Trên phim có hướng phù hợp, chọn ít
+              nhất ba tâm đốt sống từ trên xuống rồi bấm <b>Hoàn tất</b>. Đoạn
+              cam chỉ độ lệch ngang lớn nhất so với đường nối hai đầu.
+            </li>
+            <li>
+              <b>Khoảng cách và diện tích.</b> Chọn hai đầu đoạn thẳng để đo
+              chiều dài. Để đo diện tích, đặt lần lượt các đỉnh quanh vùng cần
+              đo sao cho các cạnh không cắt nhau, rồi bấm <b>Hoàn tất</b>.
+            </li>
+            <li>
+              <b>Ảnh tư thế.</b> Xem góc nghiêng vai, hông và thân ở góc chính
+              diện hoặc sau lưng. Với ảnh nghiêng, xem góc tai – vai và độ
+              nghiêng thân. Trái và phải tính theo phía trên ảnh hiển thị.
+            </li>
+          </ul>
+          <p>
+            Dùng <b>+</b>, <b>−</b> hoặc con lăn chuột để thu phóng. Chọn
+            <b>Kéo ảnh</b> để di chuyển, <b>Vừa khung</b> để xem toàn cảnh,
+            <b>Vẽ</b> để tiếp tục đo. <b>Hoàn tác</b> bỏ điểm vừa đặt hoặc phép
+            đo gần nhất. <b>Xóa phép đo</b> xóa các nét đo thủ công của ảnh hiện
+            tại.
+          </p>
+        </article>
+        <article>
+          <h2>4. Đọc kết quả và tải báo cáo</h2>
+          <p>
+            Với phim có thông tin kích thước pixel hợp lệ, chiều dài và diện
+            tích dùng mm và mm². Ảnh còn lại dùng px và px² trên lưới ảnh đã xử
+            lý. Các góc tính theo độ. Số đo phụ thuộc vào góc chụp và cách chọn
+            mốc.
+          </p>
+          <p>
+            Nếu nút <b>Tải báo cáo PDF</b> còn mờ, hãy kiểm tra số ảnh đã sẵn
+            sàng, xác nhận từng ảnh, hoàn thành ít nhất một phép đo trên mỗi
+            phim và kết thúc nét đang vẽ. Với ảnh tư thế, chỉ cần xác nhận đủ ba
+            góc sau khi kiểm tra các mốc.
+          </p>
+          <p>
+            Báo cáo gồm tổng quan, ảnh gốc và ảnh đã đánh dấu, số đo và nhận
+            xét. Kết quả phục vụ học tập, không dùng để chẩn đoán bệnh.
+          </p>
+        </article>
+        <article>
+          <h2>5. Quay lại mà vẫn giữ số đo</h2>
+          <p>
+            Từ màn hình đo, bấm <b>Quay lại</b> để về bước chọn ảnh, sau đó chọn
+            <b>Tiếp tục đo</b> để mở lại kết quả. Nút <b>Trang chủ</b> đưa bạn
+            thẳng về màn đầu. Khi đang đọc hướng dẫn, bấm <b>Quay lại</b> để
+            tiếp tục công việc.
+          </p>
+          <p>
+            Hãy tải PDF trước khi đổi bộ ảnh, đổi loại khảo sát, tải lại trang
+            hoặc đóng tab. Đường dẫn chỉ lưu vị trí màn hình. Mở đường dẫn đo
+            trong tab mới sẽ yêu cầu chọn ảnh lại.
+          </p>
+        </article>
+      </section>
+      <div id="status" role="status"></div>
+      <section id="workspace" hidden>
+        <div class="bar">
+          <select id="study" aria-label="Chọn ảnh"></select
+          ><button id="replace">Đổi ảnh</button
+          ><button class="primary" id="pdf">Tải báo cáo PDF</button>
+        </div>
+        <p id="progress"></p>
+        <div class="layout">
+          <div class="stage">
+            <div class="bar">
+              <button id="minus">−</button><span id="zoom">100%</span
+              ><button id="plus">+</button><button id="fit">Vừa khung</button
+              ><button id="pan">Kéo ảnh</button
+              ><button id="edit">Chỉnh mốc</button>
+            </div>
+            <canvas id="canvas"></canvas>
+            <div class="controls">
+              <label
+                >Độ sáng<input
+                  id="bright"
+                  type="range"
+                  min="30"
+                  max="180"
+                  value="100" /></label
+              ><label
+                >Tương phản<input
+                  id="contrast"
+                  type="range"
+                  min="30"
+                  max="200"
+                  value="100"
+              /></label>
+            </div>
+          </div>
+          <aside>
+            <small>KIỂM TRA ẢNH</small>
+            <h2 id="state"></h2>
+            <p id="reason"></p>
+            <div id="metadata"></div>
+            <label>Hướng chụp<select id="view"></select></label>
+            <label class="confirm"
+              ><input type="checkbox" id="confirm" />
+              <span id="confirmText"></span
+            ></label>
+            <fieldset id="tools">
+              <legend>Các phép đo</legend>
+              <select id="method" aria-label="Chọn phép đo"></select
+              ><button id="mark">Vẽ</button>
+              <p id="help"></p>
+              <div class="bar">
+                <button id="finish">Hoàn tất</button
+                ><button id="undo">Hoàn tác</button
+                ><button id="reset">Xóa phép đo</button>
+              </div>
+              <div id="results"></div>
+            </fieldset>
+          </aside>
+        </div>
+      </section>
+      <footer>
+        Dùng cho học tập. Hãy kiểm tra các điểm mốc và góc đặt máy trước khi đọc
+        kết quả.
+      </footer>
+    </main>
+    <script type="module" src="/static/report.js?v=vi"></script>
+    <script type="module" src="/static/studio.js?v=vi"></script>
+  </body>
+</html>

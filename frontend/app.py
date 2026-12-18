@@ -19,7 +19,12 @@ def home():
 
 
 @app.get("/TranTrungPhong20252311M")
-def viewer():
+@app.get("/TranTrungPhong20252311M/huong-dan")
+@app.get("/TranTrungPhong20252311M/{mode}")
+@app.get("/TranTrungPhong20252311M/{mode}/do")
+def viewer(mode: str = ""):
+    if mode and mode not in ("mri", "x-quang", "tu-the"):
+        raise HTTPException(404, "Không tìm thấy trang.")
     return FileResponse(assets / "index.html")
 
 
