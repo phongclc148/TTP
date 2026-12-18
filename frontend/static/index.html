@@ -1,26 +1,25 @@
-<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>TTP · Medical Image Analyzer</title><link rel="stylesheet" href="/static/style.css?v=2"></head>
-<body><header><strong><svg viewBox="0 0 36 36" width="34" height="34"><rect width="36" height="36" rx="10" fill="#6ce3ca"/><path d="M4 19h7l4-11 6 21 4-10h7" fill="none" stroke="#133431" stroke-width="3"/></svg>TTP</strong><span>Medical Image Analyzer</span><button id="open">＋ Open images</button><input type="file" accept=".dcm,.dicom,.ima,image/jpeg,image/png,image/webp,image/bmp" hidden multiple id="files"></header>
-<main><div id="landing">
-<div class="welcome"><small>IMAGE WORKSPACE</small><h1>Explore your scan</h1><p>Compare filters, measure structures and export a report.</p></div>
-<div id="drop"><svg width="76" height="76" viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><rect x="8" y="8" width="64" height="64" rx="16" fill="#d7f5eb" stroke="none"/><path d="M24 46v10h32V46M40 47V23M29 34l11-11 11 11"/></svg>
-<h2>Drop images here</h2><p>DICOM CT/MR · JPEG · PNG · WebP · BMP</p><button class="primary" id="browse">Choose files</button><p>Up to 20 MB each. Use de-identified images.</p></div>
-<div class="examples">Try a sample <button id="ct">CT scan ↗</button><button id="mr">MRI scan ↗</button></div></div>
-<div role="status" id="notice"></div>
-<div hidden id="studio">
-<div class="row"><h2 id="title"></h2><select id="slice" aria-label="Select image"></select><button id="close">Close</button><button id="png">Save PNG</button><button class="primary" id="pdf">↓ PDF report</button></div>
-<div class="layout"><aside><h3>Image settings</h3><label>Processing<select id="mode"><option>Original</option><option value="Smooth">Gaussian smoothing</option><option value="Median">Median denoise</option><option value="Edges">Sobel edges</option><option value="Clusters">K-means segmentation</option></select></label>
-<label id="blur" hidden>Sigma <output id="sv">1.0</output> px<input type="range" id="sigma" min=".2" max="5" step=".1" value="1"></label>
-<label>Window level<input type="number" id="center" step="any" placeholder="Auto"></label><label>Window width<input type="number" id="width" min=".0001" step="any" placeholder="Auto"></label>
-<button class="primary" id="apply">Apply settings</button><button id="reset">Reset settings</button>
-<h3>Image details</h3><dl id="meta"></dl></aside>
-<section><div class="toolbar"><button id="minus" aria-label="Zoom out">−</button><b id="zoom">100%</b><button id="plus" aria-label="Zoom in">＋</button><button id="fit">Fit</button><button id="pan">Pan</button><button id="length">Distance</button><button id="area">Area</button><button id="undo">Undo</button><button id="clear">Clear</button></div>
-<div class="pair"><figure>Original<canvas id="before"></canvas></figure><figure id="processed">Processed<canvas id="after"></canvas></figure></div>
-<div id="hint"></div><div id="measures"></div>
-</section></div>
-<section class="analysis"><div class="row"><h2>Intensity distribution</h2><select id="scale" aria-label="Histogram scale"><option>Log scale</option><option>Linear scale</option></select><button id="csv">↓ CSV</button></div>
-<p>Windowed grayscale · 0 = black, 255 = white · Hover or tap to inspect pixel counts.</p>
-<canvas id="hist"></canvas><div id="readout"></div><div class="scroll"><table id="stats"></table></div><div id="interpret"></div></section></div>
-<footer>TTP · Educational use only · Uploaded images are processed temporarily.</footer></main>
-<script src="/static/viewer.js?v=2"></script><script src="/static/report.js"></script></body></html>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TTP · Spine Studio</title><link rel="stylesheet" href="/static/style.css"></head>
+<body><header><b><i>✚</i> TTP <span>Spine Studio</span></b><button id="home">New study</button></header>
+<main>
+<section id="start"><small>SPINE & POSTURE</small><h1>What are you examining?</h1><p>Choose an image type to open the right measurement tools.</p>
+<div class="cards">
+<button data-kind="MRI"><svg viewBox="0 0 180 120"><circle cx="90" cy="58" r="43"/><circle cx="90" cy="58" r="28"/><path d="M66 63h48l14 37H52Z M74 77h32 M64 89h52"/></svg><b>Spine MRI</b><span>Trace a centerline and measure disc height on sagittal views.</span></button>
+<button data-kind="X-ray"><svg viewBox="0 0 180 120"><rect x="49" y="10" width="82" height="99" rx="10"/><path d="M74 25q32 26 15 48t0 22 M70 33l19-9 M78 45l19-8 M84 56l19-4 M84 66l19 4 M77 77l19 8 M76 90l19 6"/></svg><b>Spine X-ray</b><span>Mark vertebral endplates and measure the Cobb angle.</span></button>
+<button data-kind="Camera"><svg viewBox="0 0 180 120"><path d="M49 37V16h22 M109 16h22v21 M49 82v21h22 M109 103h22V82 M62 88V60l17-6h22l17 6v28 M74 66v30h32V66 M90 55v40"/><circle cx="90" cy="36" r="13"/></svg><b>Posture photos</b><span>Check shoulder, hip and trunk alignment from three views.</span></button>
+</div></section>
+<section id="intake" hidden><small id="kind"></small><h1 id="heading"></h1><p id="guide"></p><div id="slots" class="cards"></div><p id="privacy"></p><button id="run" class="primary">Check images →</button></section>
+<div id="status" role="status"></div>
+<section id="workspace" hidden>
+<div class="bar"><select id="study" aria-label="Study image"></select><button id="replace">Change images</button><button class="primary" id="pdf">↓ PDF report</button></div>
+<p id="progress"></p><div class="layout"><div class="stage"><div class="bar"><button id="minus">−</button><span id="zoom">100%</span><button id="plus">+</button><button id="fit">Fit</button><button id="pan">Pan</button><button id="edit">Move points</button></div>
+<canvas id="canvas"></canvas><div class="controls"><label>Brightness<input id="bright" type="range" min="30" max="180" value="100"></label><label>Contrast<input id="contrast" type="range" min="30" max="200" value="100"></label></div></div>
+<aside><small>IMAGE CHECK</small><h2 id="state"></h2><p id="reason"></p><div id="metadata"></div>
+<label>View<select id="view"></select></label>
+<label class="confirm"><input type="checkbox" id="confirm"> <span id="confirmText"></span></label>
+<fieldset id="tools"><legend>Measurements</legend>
+<select id="method" aria-label="Measurement"></select><button id="mark">Draw</button><p id="help"></p>
+<div class="bar"><button id="finish">Finish</button><button id="undo">Undo</button><button id="reset">Clear</button></div>
+<div id="results"></div></fieldset></aside></div>
+</section><footer>Educational measurements only · Check the reference points and camera alignment before interpreting differences.</footer>
+</main>
+<script src="/static/report.js"></script><script type="module" src="/static/studio.js"></script></body></html>
