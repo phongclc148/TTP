@@ -12,80 +12,80 @@ function cobb([a, b, c, d]) {
 }
 
 function drawCobb(ctx, points, w, h, index) {
-  const [a, b, c, d] = points;
-  const { start, sweep, degrees } = cobb(points);
-  const end = start + sweep;
-  const along = ([x, y], angle, len) => [
-    x + len * Math.cos(angle),
-    y + len * Math.sin(angle),
-  ];
-  const cross = (u, v) => u[0] * v[1] - u[1] * v[0];
-  const delta = (u, v) => [u[0] - v[0], u[1] - v[1]];
-  const u = delta(b, a),
-    v = delta(d, c);
-  const t = cross(delta(c, a), v) / cross(u, v);
-  let center = [a[0] + t * u[0], a[1] + t * u[1]];
-  // Only bridge the gap between each measured segment and a nearby vertex.
-  const limit = Math.min(80, Math.min(w, h) * 0.15);
-  function gap(p, q) {
-    const len = distance(p, q);
-    if (Math.max(distance(p, center), distance(q, center)) <= len) return null;
-    return distance(p, center) < distance(q, center) ? p : q;
+  const [a,b,c,d] = points;
+  const {start, sweep, degrees} = cobb(points);
+  const middle = (p,q) => [(p[0]+q[0])/2,(p[1]+q[1])/2];
+  const shift = ([x,y],theta,r) => [x+r*Math.cos(theta),y+r*Math.sin(theta)];
+  const project = (p,q,t) => (p[0]-q[0])*Math.cos(t)+(p[1]-q[1])*Math.sin(t);
+  const axes = [[middle(a,b),start,distance(a,b)/2],
+                [middle(c,d),start+sweep,distance(c,d)/2]];
+  const mid = start+sweep/2;
+  const origin = middle(axes[0][0],axes[1][0]);
+  const clamp = (n,min,max) => Math.max(min,Math.min(max,n));
+  // Choose a nearby vertex. Project it onto each endplate for exact right angles.
+  // Prefer the side facing the concavity, without forcing the endplates to meet.
+  const side = sweep * project(axes[1][0],axes[0][0],mid+Math.PI/2) > 0 ? -1 : 1;
+  const extra = clamp((axes[0][2]+axes[1][2])*0.55,32,70);
+  const offset = axes.reduce((sum,[p,t,r]) =>
+    sum + side*(r+extra) - project(origin,p,t),0)/(2*Math.cos(sweep/2));
+  let center = shift(origin,mid,clamp(offset,-145,145));
+  // Leave room for the arc when the two endplates already meet nearby.
+  for (let i=1; i<=12; i++) {
+    if (axes.every(([p,t]) => Math.abs(project(center,p,t+Math.PI/2)) >= 46)) break;
+    center = shift(origin,mid,clamp(offset,-145,145)*(1-i/12));
   }
-  const gaps = [gap(a, b), gap(c, d)].filter(Boolean);
-  const inFrame = center.every(
-    (n, i) => Number.isFinite(n) && n >= 48 && n <= [w, h][i] - 48,
-  ) && gaps.every(p => distance(p, center) <= limit);
+  const parallel = degrees < 0.005;
   ctx.save();
   ctx.shadowColor = "#06131d";
-  ctx.shadowBlur = 3;
-  function dashed(p, q) {
+  ctx.shadowBlur = 2;
+  function stroke(path,dashed=true) {
     ctx.strokeStyle = "#fff5c0";
-    ctx.lineWidth = 1.8;
-    ctx.setLineDash([7, 5]);
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash(dashed ? [6,4] : []);
     ctx.beginPath();
-    ctx.moveTo(...p);
-    ctx.lineTo(...q);
+    ctx.moveTo(...path[0]);
+    for (const p of path.slice(1)) ctx.lineTo(...p);
     ctx.stroke();
     ctx.setLineDash([]);
   }
-  if (inFrame) {
-    for (const endpoint of gaps) dashed(endpoint, center);
+  for (const [p,t,r] of axes) {
+    const u = project(center,p,t);
+    const foot = shift(p,t,u);
+    const normal = t+Math.PI/2;
+    const v = project(center,foot,normal);
+    // Keep the measured segment solid. Extend only to the perpendicular plus a small margin.
+    for (const sign of [-1,1]) {
+      stroke([shift(p,t,sign*r),shift(p,t,sign*Math.max(r+12,sign*u+10))]);
+    }
+    const toward = normal+(v<0 ? Math.PI : 0);
+    if (Math.abs(v)>1) {
+      stroke([foot,shift(foot,toward,parallel ? Math.abs(v) : Math.abs(v)+43)]);
+      if (Math.abs(v)>17) {
+        const edge = shift(foot,t,u>=0 ? -8 : 8);
+        stroke([edge,shift(edge,toward,8),shift(foot,toward,8)],false);
+      }
+    }
   }
-  const mid = start + sweep / 2;
-  let flip =
-    Math.cos(mid) * (w / 2 - center[0]) + Math.sin(mid) * (h / 2 - center[1]) <
-    0
-      ? Math.PI
-      : 0;
-  if (!inFrame) {
-    // Translate the lines to a shared origin so an off-screen angle stays visible.
-    const left = w - 158,
-      top = 8 + (((index - 1) * 144) % Math.max(1, h - 148));
-    ctx.fillStyle = "rgba(7,29,43,.93)";
-    ctx.fillRect(left, top, 150, 139);
-    center = [left + 75, top + 56];
-    flip = 0;
-    for (const theta of [start, end])
-      dashed(center, along(center, theta, 46));
+  if (!parallel) {
+    const begin = start+Math.PI/2+(Math.sin(mid+Math.PI/2)>0 ? Math.PI : 0);
+    ctx.beginPath();
+    ctx.strokeStyle = "#ffba47";
+    ctx.lineWidth = 3;
+    ctx.arc(...center,30,begin,begin+sweep,sweep<0);
+    ctx.stroke();
   }
-  ctx.beginPath();
-  ctx.strokeStyle = "#ffba47";
-  ctx.lineWidth = 3;
-  ctx.arc(...center, 32, start + flip, end + flip, sweep < 0);
-  ctx.stroke();
   const label = index + ". Cobb " + fmt(degrees) + "°";
   ctx.font = "bold 15px Arial";
   const width = ctx.measureText(label).width + 16;
-  const anchor = inFrame
-    ? along(center, mid + flip, 45 + width / 2)
-    : [center[0], center[1] + 65];
-  const x = Math.max(3, Math.min(w - width - 3, anchor[0] - width / 2));
-  const y = Math.max(3, Math.min(h - 29, anchor[1] - 12));
+  let anchor = shift(center,mid,side*(width/2+24));
+  if (anchor[0]<width/2+3 || anchor[0]>w-width/2-3)
+    anchor = shift(center,mid,-side*(width/2+24));
+  const x = clamp(anchor[0]-width/2,3,w-width-3);
+  const y = clamp(anchor[1]-12,3,h-29);
   ctx.fillStyle = "#102633";
-  ctx.fillRect(x, y, width, 25);
+  ctx.fillRect(x,y,width,25);
   ctx.fillStyle = "#ffce70";
-  ctx.fillText(label, x + 8, y + 18);
+  ctx.fillText(label,x+8,y+18);
   ctx.restore();
 }
 export function results(s) {
@@ -100,7 +100,7 @@ export function results(s) {
       rows.push([
         name,
         fmt(cobb(p).degrees) + "°",
-        "Góc nhỏ giữa hai đường mâm tận đã chọn.",
+        "Góc nhỏ giữa hai đường vuông góc với hai mâm tận đã chọn.",
       ]);
     } else if (m.name === "Centerline") {
       const last = p.at(-1);

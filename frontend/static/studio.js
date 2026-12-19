@@ -1,7 +1,7 @@
-import { exportStudy, exportTable } from "./report.js?v=4";
+import { exportStudy, exportTable } from "./report.js?v=6";
 import { vi, errorLabel } from "./vi.js?v=4";
 
-import { results, paint } from "./geometry.js?v=5";
+import { results, paint } from "./geometry.js?v=6";
 const $ = (id) => document.getElementById(id);
 const status = (text) => ($("status").textContent = text);
 const canvas = $("canvas");

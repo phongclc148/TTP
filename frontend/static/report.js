@@ -1,7 +1,7 @@
 import { vi } from "./vi.js?v=4";
 
 const definitions = {
-  "Cobb angle": "Góc nhỏ giữa hai đường mâm tận đã chọn, từ 0° đến 90°.",
+  "Cobb angle": "Góc nhỏ giữa hai đường vuông góc với hai mâm tận đã chọn (0°–90°).",
   Centerline:
     "Độ lệch ngang lớn nhất của các tâm đốt so với đường nối hai tâm đầu và cuối.",
   "Disc height":
