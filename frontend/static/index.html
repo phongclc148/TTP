@@ -3,12 +3,12 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>TTP · Cột sống & tư thế</title>
-    <link rel="stylesheet" href="/static/style.css?v=vi" />
+    <title>TTP · Đo cột sống</title>
+    <link rel="stylesheet" href="/static/style.css?v=spine4" />
   </head>
   <body>
     <header>
-      <b><i>✚</i> TTP <span>Cột sống & tư thế</span></b>
+      <b><i>✚</i> TTP <span>Đo cột sống</span></b>
       <nav>
         <button id="home">Trang chủ</button
         ><button id="manual">Hướng dẫn sử dụng</button>
@@ -45,18 +45,6 @@
               >Đánh dấu mâm tận đốt sống để đo góc Cobb trên phim thẳng.</span
             >
           </button>
-          <button data-kind="Camera">
-            <svg viewBox="0 0 180 120">
-              <path
-                d="M49 37V16h22 M109 16h22v21 M49 82v21h22 M109 103h22V82 M62 88V60l17-6h22l17 6v28 M74 66v30h32V66 M90 55v40"
-              />
-              <circle cx="90" cy="36" r="13" /></svg
-            ><b>Ảnh tư thế</b
-            ><span
-              >Đo độ nghiêng vai, hông và thân từ ảnh trước, sau và
-              nghiêng.</span
-            >
-          </button>
         </div>
       </section>
       <section id="intake" hidden>
@@ -69,7 +57,7 @@
         <button id="resume" hidden>Tiếp tục đo</button>
       </section>
       <section id="instructions" hidden>
-        <small>TTP · CỘT SỐNG VÀ TƯ THẾ</small>
+        <small>TTP · CỘT SỐNG</small>
         <h1>Hướng dẫn sử dụng</h1>
         <p>
           Chọn loại ảnh trên trang chủ, tải ảnh lên và bấm <b>Kiểm tra ảnh</b>.
@@ -84,13 +72,6 @@
               khung không nén (tối đa 12 MP), hoặc JPEG, PNG, WebP (tối đa 16
               MP). Phim được gửi tới máy chủ để xử lý tạm thời.
             </li>
-            <li>
-              <b>Ảnh tư thế.</b> Chụp cùng một người đứng thẳng từ ba hướng
-              chính diện, sau lưng và nhìn nghiêng. Giữ máy ngang, cách người
-              chụp một khoảng cố định, lấy trọn đầu, vai và hông. Chọn đúng một
-              tệp JPEG, PNG hoặc WebP cho mỗi ô, tối đa 12 MB mỗi ảnh. Trình
-              duyệt xử lý ba ảnh này ngay trên thiết bị.
-            </li>
           </ul>
         </article>
         <article>
@@ -103,9 +84,8 @@
           </p>
           <p>
             Trên phim, chọn hướng chụp trước khi đo. Đổi hướng chụp sẽ xóa các
-            phép đo của ảnh đó. Với ảnh tư thế, chọn <b>Chỉnh mốc</b>, kéo điểm
-            vàng đến vị trí đúng rồi xác nhận lại. Hoàn tất xác nhận cho từng
-            ảnh.
+            phép đo của ảnh đó. Dùng <b>Chỉnh mốc</b> để kéo các điểm vàng đến
+            vị trí cần đo.
           </p>
         </article>
         <article>
@@ -115,7 +95,10 @@
               <b>Góc Cobb.</b> Chọn X-quang, hướng Thẳng. Trên phim tư thế đứng,
               bấm hai điểm dọc mâm tận trên của đốt đầu, rồi hai điểm dọc mâm
               tận dưới của đốt cuối đoạn cong. Kết quả là góc nhỏ giữa hai
-              đường, từ 0° đến 90°.
+              đường, từ 0° đến 90°. Bật <b>Hiện hình dựng góc Cobb</b> để xem
+              nét đứt và cung góc. Khi giao điểm nằm ngoài khung, hai đường song
+              song với các mâm tận được vẽ trong ô phụ. Tùy chọn này cũng áp
+              dụng cho PDF.
             </li>
             <li>
               <b>Chiều cao đĩa đệm.</b> Chọn MRI, hướng Dọc. Đặt hai mốc đối
@@ -130,11 +113,6 @@
               <b>Khoảng cách và diện tích.</b> Chọn hai đầu đoạn thẳng để đo
               chiều dài. Để đo diện tích, đặt lần lượt các đỉnh quanh vùng cần
               đo sao cho các cạnh không cắt nhau, rồi bấm <b>Hoàn tất</b>.
-            </li>
-            <li>
-              <b>Ảnh tư thế.</b> Xem góc nghiêng vai, hông và thân ở góc chính
-              diện hoặc sau lưng. Với ảnh nghiêng, xem góc tai – vai và độ
-              nghiêng thân. Trái và phải tính theo phía trên ảnh hiển thị.
             </li>
           </ul>
           <p>
@@ -156,12 +134,12 @@
           <p>
             Nếu nút <b>Tải báo cáo PDF</b> còn mờ, hãy kiểm tra số ảnh đã sẵn
             sàng, xác nhận từng ảnh, hoàn thành ít nhất một phép đo trên mỗi
-            phim và kết thúc nét đang vẽ. Với ảnh tư thế, chỉ cần xác nhận đủ ba
-            góc sau khi kiểm tra các mốc.
+            phim và kết thúc nét đang vẽ.
           </p>
           <p>
-            Báo cáo gồm tổng quan, ảnh gốc và ảnh đã đánh dấu, số đo và nhận
-            xét. Kết quả phục vụ học tập, không dùng để chẩn đoán bệnh.
+            Báo cáo dài 1–2 trang, gồm phim có đánh dấu, số đo và giải thích.
+            Nếu có quá nhiều số đo, tải bảng CSV để xem đủ từng giá trị. Kết quả
+            phục vụ học tập, không dùng để chẩn đoán bệnh.
           </p>
         </article>
         <article>
@@ -184,6 +162,7 @@
         <div class="bar">
           <select id="study" aria-label="Chọn ảnh"></select
           ><button id="replace">Đổi ảnh</button
+          ><button id="csv" hidden>Tải đủ số đo CSV</button
           ><button class="primary" id="pdf">Tải báo cáo PDF</button>
         </div>
         <p id="progress"></p>
@@ -229,6 +208,10 @@
               <select id="method" aria-label="Chọn phép đo"></select
               ><button id="mark">Vẽ</button>
               <p id="help"></p>
+              <label class="confirm" hidden id="cobbRow"
+                ><input type="checkbox" id="construction" checked />Hiện hình
+                dựng góc Cobb</label
+              >
               <div class="bar">
                 <button id="finish">Hoàn tất</button
                 ><button id="undo">Hoàn tác</button
@@ -244,7 +227,7 @@
         kết quả.
       </footer>
     </main>
-    <script type="module" src="/static/report.js?v=vi"></script>
-    <script type="module" src="/static/studio.js?v=vi"></script>
+
+    <script type="module" src="/static/studio.js?v=spine4"></script>
   </body>
 </html>

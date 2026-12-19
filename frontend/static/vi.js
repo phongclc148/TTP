@@ -1,9 +1,5 @@
 const labels = {
-  Camera: "Ảnh tư thế",
   "X-ray": "X-quang",
-  Front: "Chính diện",
-  Back: "Sau lưng",
-  Side: "Nhìn nghiêng",
   Frontal: "Thẳng",
   Lateral: "Nghiêng",
   Sagittal: "Dọc (dọc giữa hoặc cạnh giữa)",
@@ -14,7 +10,7 @@ const labels = {
   Distance: "Khoảng cách",
   Area: "Diện tích",
   Centerline: "Đường tâm cột sống",
-  "Estimated view": "Góc chụp ước tính",
+
   Accepted: "Đạt kiểm tra sơ bộ",
   Uncertain: "Cần kiểm tra lại",
   Modality: "Loại phim",
@@ -34,7 +30,7 @@ const labels = {
     "Ảnh có thể thuộc vùng khác hoặc loại phim khác. Hãy chọn phim cột sống rõ hơn.",
   "Maximum photo size is 16 MP.": "Độ phân giải ảnh tối đa là 16 MP.",
   "Use a grayscale spine image. For posture photos choose Camera.":
-    "Hãy chọn phim cột sống thang xám. Với ảnh điện thoại, chọn Ảnh tư thế.",
+    "Hãy chọn phim cột sống thang xám.",
   "Image too small or too uniform. Choose a clear spine image.":
     "Ảnh quá nhỏ hoặc thiếu tương phản. Hãy chọn phim rõ hơn.",
   "DICOM modality does not match the selected study.":

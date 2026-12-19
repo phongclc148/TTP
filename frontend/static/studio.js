@@ -1,10 +1,10 @@
-import { vi, errorLabel } from "./vi.js";
-import { photo } from "./pose.js";
-import { results, paint } from "./geometry.js";
+import { exportStudy, exportTable } from "./report.js?v=4";
+import { vi, errorLabel } from "./vi.js?v=4";
+
+import { results, paint } from "./geometry.js?v=4";
 const $ = (id) => document.getElementById(id);
 const status = (text) => ($("status").textContent = text);
-const canvas = $("canvas"),
-  views = ["Front", "Back", "Side"];
+const canvas = $("canvas");
 let kind,
   records = [],
   s,
@@ -17,7 +17,7 @@ let kind,
   drag,
   version = 0;
 const base = "/TranTrungPhong20252311M";
-const paths = { MRI: "mri", "X-ray": "x-quang", Camera: "tu-the" };
+const paths = { MRI: "mri", "X-ray": "x-quang" };
 const stageTitle = {
   start: "Trang chủ",
   intake: "Chọn ảnh",
@@ -89,28 +89,24 @@ for (const button of document.querySelectorAll("[data-kind]")) {
   button.onclick = () => go(base + "/" + paths[button.dataset.kind]);
 }
 function setupInputs() {
-  const phone = kind === "Camera";
-  $("kind").textContent = phone ? "ẢNH TƯ THẾ" : vi(kind).toUpperCase();
-  $("heading").textContent = phone
-    ? "Chọn đủ ba góc chụp"
-    : "Chọn phim " + vi(kind) + " cột sống";
-  $("guide").textContent = phone
-    ? "Đứng thẳng, mặc quần áo vừa người. Giữ máy ngang, lấy trọn đầu, vai và hông. Chụp cả ba ảnh ở cùng khoảng cách."
-    : "Chọn từ 1 đến 8 ảnh cột sống đã ẩn danh. Ở bước tiếp theo, hãy xác nhận hướng chụp và đánh dấu các mốc trên từng ảnh.";
-  $("privacy").textContent = phone
-    ? "Ảnh được xử lý ngay trên trình duyệt. JPEG, PNG hoặc WebP · Tối đa 12 MB mỗi ảnh."
-    : "Ảnh được gửi đến máy chủ để xử lý tạm thời. DICOM đơn khung không nén, JPEG, PNG hoặc WebP · Tối đa 20 MB mỗi ảnh.";
+  $("kind").textContent = vi(kind).toUpperCase();
+  $("heading").textContent = "Chọn phim " + vi(kind) + " cột sống";
+  $("guide").textContent =
+    "Chọn 1–8 phim đã ẩn danh, sau đó xác nhận hướng chụp và đánh dấu các mốc trên từng ảnh.";
+  $("privacy").textContent =
+    "DICOM đơn khung không nén, JPEG, PNG hoặc WebP · Tối đa 20 MB mỗi ảnh. Phim được xử lý tạm thời trên máy chủ.";
   $("slots").replaceChildren();
-  for (const label of phone ? views : [kind]) {
+  {
+    const label = kind;
     const box = document.createElement("label");
     box.innerHTML =
       "<b>" +
       vi(label) +
       '</b><span class="pick">Chọn tệp</span><input type="file" accept="image/jpeg,image/png,image/webp' +
-      (phone ? "" : ",.dcm,.dicom,.ima") +
+      ",.dcm,.dicom,.ima" +
       '"><span></span>';
     const input = box.querySelector("input");
-    input.multiple = !phone;
+    input.multiple = true;
     box.lastChild.textContent = "Chưa chọn tệp";
     input.onchange = () => {
       s = null;
@@ -142,15 +138,11 @@ async function medical(file) {
 }
 $("run").onclick = async () => {
   const id = ++version;
-  const camera = kind === "Camera";
+
   const inputs = Array.from($("slots").querySelectorAll("input"));
   const files = inputs.flatMap((el) => Array.from(el.files));
-  if (camera ? files.length !== 3 : files.length < 1 || files.length > 8)
-    return status(
-      camera
-        ? "Hãy chọn đủ 3 ảnh chính diện, sau lưng và nhìn nghiêng."
-        : "Hãy chọn từ 1 đến 8 ảnh.",
-    );
+  if (files.length < 1 || files.length > 8)
+    return status("Hãy chọn từ 1 đến 8 ảnh.");
   const next = [];
   let label = "";
   $("run").disabled = true;
@@ -158,30 +150,16 @@ $("run").onclick = async () => {
   try {
     for (const [i, file] of files.entries()) {
       if (id !== version) return;
-      label = camera ? views[i] : "Ảnh " + (i + 1);
+      label = "Ảnh " + (i + 1);
       status("Đang kiểm tra " + vi(label) + "…");
-      if (!file.size || file.size > (camera ? 12 : 20) * 1e6)
+      if (!file.size || file.size > 20 * 1e6)
         throw Error("Tệp trống hoặc vượt quá dung lượng cho phép.");
-      const rec = camera ? await photo(file, label) : await medical(file);
-      if (
-        camera &&
-        next.some(
-          (a) =>
-            a.fingerprint.reduce(
-              (sum, v, j) => sum + Math.abs(v - rec.fingerprint[j]),
-              0,
-            ) /
-              576 <
-            3,
-        )
-      )
-        throw Error(
-          "Ảnh trùng hoặc gần giống nhau. Hãy chọn ba góc chụp khác nhau.",
-        );
+      const rec = await medical(file);
       next.push({
         ...rec,
         label,
         marks: [],
+        showConstruction: true,
         bright: 100,
         contrast: 100,
         confirmed: false,
@@ -222,19 +200,16 @@ function select(index) {
     ...Object.entries(s.info).map(([k, v]) => vi(k) + ": " + vi(v)),
     s.spacing ? s.spacing.join(" × ") + " mm/px" : "Đơn vị đo theo pixel",
   ].join(" · ");
-  const options = s.auto
-    ? [s.view]
-    : kind === "MRI"
+  const options =
+    kind === "MRI"
       ? ["", "Sagittal", "Axial", "Coronal"]
       : ["", "Frontal", "Lateral"];
   $("view").replaceChildren(
     ...options.map((v) => new Option(vi(v) || "Chọn hướng chụp", v)),
   );
   $("view").value = s.view;
-  $("view").disabled = !!s.auto;
-  $("confirmText").textContent = s.auto
-    ? "Tôi đã kiểm tra góc chụp và các điểm mốc."
-    : "Tôi xác nhận ảnh có cột sống, đúng loại phim và hướng chụp.";
+  $("confirmText").textContent =
+    "Tôi xác nhận ảnh có cột sống, đúng loại phim và hướng chụp.";
   $("bright").value = s.bright;
   $("contrast").value = s.contrast;
   $("confirm").checked = s.confirmed;
@@ -265,12 +240,12 @@ const help = {
 };
 function methods() {
   const list = ["Distance", "Area"];
-  if (!s.auto && s.view !== "Axial") list.unshift("Centerline");
+  if (s.view !== "Axial") list.unshift("Centerline");
   if (kind === "MRI" && s.view === "Sagittal") list.unshift("Disc height");
   if (kind === "X-ray" && s.view === "Frontal") list.unshift("Cobb angle");
   $("method").replaceChildren(...list.map((v) => new Option(vi(v), v)));
   s.method = list[0];
-  setTool(s.auto ? "edit" : "mark");
+  setTool("mark");
 }
 function setTool(name) {
   tool = name;
@@ -303,15 +278,19 @@ function draw() {
   const ctx = canvas.getContext("2d");
   ctx.scale(r, r);
   transform = paint(ctx, s, w, h, zoom, x, y, true, draft);
+  $("cobbRow").hidden =
+    s.method !== "Cobb angle" && !s.marks.some((m) => m.name === "Cobb angle");
+  $("construction").checked = s.showConstruction;
   $("zoom").textContent = Math.round(zoom * 100) + "%";
   $("confirm").disabled = !s.view;
   $("tools").disabled = !s.confirmed;
-  $("edit").disabled = !s.auto && !s.marks.length;
+  $("edit").disabled = !s.marks.length;
   $("finish").disabled =
     draft.length < 3 || !["Area", "Centerline"].includes(s.method);
   $("pdf").disabled =
-    !!draft.length ||
-    records.some((a) => !a.confirmed || (!a.auto && !a.marks.length));
+    !!draft.length || records.some((a) => !a.confirmed || !a.marks.length);
+  $("csv").hidden =
+    $("pdf").disabled || !records.some((a) => a.marks.length > 4);
   $("pdf").title =
     "Xác nhận tất cả các ảnh và hoàn thành phép đo trên từng phim.";
   $("results").replaceChildren();
@@ -324,7 +303,7 @@ function draw() {
       $("results").append(p);
     }
   $("progress").textContent =
-    records.filter((a) => a.confirmed && (a.auto || a.marks.length)).length +
+    records.filter((a) => a.confirmed && a.marks.length).length +
     " / " +
     records.length +
     " ảnh đã sẵn sàng. Xác nhận từng ảnh và hoàn thành các phép đo để tải báo cáo.";
@@ -353,7 +332,7 @@ for (const key of ["bright", "contrast"])
   };
 $("undo").onclick = () => {
   (draft.length ? draft : s.marks).pop();
-  if (!s.auto && !s.marks.length && tool === "edit") setTool("mark");
+  if (!s.marks.length && tool === "edit") setTool("mark");
   draw();
 };
 $("reset").onclick = () => {
@@ -419,16 +398,17 @@ canvas.onpointermove = (e) => {
       if (m.points.some((a) => a !== drag.p && distance(a, p) < 0.1)) return;
     }
     drag.p.splice(0, 2, ...p);
-    if (s.auto) {
-      s.corrected = true;
-      s.confirmed = false;
-      $("confirm").checked = false;
-    }
   }
   draw();
 };
 canvas.onlostpointercapture = () => (drag = null);
 window.addEventListener("resize", draw);
-$("pdf").onclick = () => window.exportStudy(records, paint, results);
+$("construction").onchange = () => {
+  s.showConstruction = $("construction").checked;
+  draw();
+};
+$("pdf").onclick = () => exportStudy(records, paint, results);
 
 route();
+
+$("csv").onclick = () => exportTable(records, results);

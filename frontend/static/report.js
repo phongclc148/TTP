@@ -1,147 +1,164 @@
-import { vi, errorLabel } from "./vi.js";
-function saveBlob(blob) {
-  const url = URL.createObjectURL(blob),
-    a = document.createElement("a");
-  a.href = url;
-  a.download = "TTP-Spine.pdf";
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 30000);
+import { vi } from "./vi.js?v=4";
+
+const definitions = {
+  "Cobb angle": "Góc nhỏ giữa hai đường mâm tận đã chọn, từ 0° đến 90°.",
+  Centerline:
+    "Độ lệch ngang lớn nhất của các tâm đốt so với đường nối hai tâm đầu và cuối.",
+  "Disc height":
+    "Khoảng cách giữa hai mâm tận ở vị trí đã chọn trên lát cắt dọc.",
+  Distance: "Độ dài đoạn thẳng nối hai mốc.",
+  Area: "Diện tích bên trong đa giác đã khoanh.",
+};
+function download(blob, filename) {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = filename;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 30000);
 }
-window.exportStudy = function (records, paint, results) {
-  const date = new Date().toISOString().slice(0, 16).replace("T", " ") + " UTC";
+export function exportTable(records, results) {
+  const lines = [["Ảnh", "Hướng chụp", "Phép đo", "Kết quả", "Giải thích"]];
+  for (const s of records)
+    for (const [name, value, note] of results(s))
+      lines.push([s.label, vi(s.view), name, value, note]);
+  const csv = lines
+    .map((row) =>
+      row.map((cell) => '"' + cell.replaceAll('"', '""') + '"').join(","),
+    )
+    .join("\r\n");
+  download(
+    new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" }),
+    "TTP-so-do.csv",
+  );
+}
+export function exportStudy(records, paint, results) {
   const pages = [];
-  function page(name) {
-    const c = document.createElement("canvas");
-    c.width = 1240;
-    c.height = 1754;
-    const ctx = c.getContext("2d");
-    ctx.fillStyle = "white";
-    ctx.fillRect(0, 0, 1240, 1754);
-    function text(value, x, y, size = 24, ink = "#173644", width = 1100) {
-      ctx.fillStyle = ink;
-      ctx.font = size + "px Arial";
-      ctx.fillText(value, x, y, width);
-    }
-    text("TTP   /   CỘT SỐNG VÀ TƯ THẾ", 68, 76, 25, "#057564");
-    text(date, 846, 76, 21);
-    text(name, 68, 165, 44);
-    text(
-      "Số đo trên ảnh phục vụ học tập. Báo cáo không dùng để chẩn đoán bệnh.",
-      68,
-      1688,
-      21,
-    );
-    text(String(pages.length + 1), 1130, 1688, 22);
-    pages.push(c);
-    return { ctx, text };
-  }
-  let { text } = page("01   Tổng quan và kiểm tra chất lượng");
-  text(
-    "Loại ảnh: " +
-      vi(records[0].kind) +
-      "     •     " +
-      records.length +
-      " ảnh     •     Người dùng đã xác nhận hướng chụp",
-    68,
-    243,
-  );
-  records.forEach((s, i) => {
-    const y = 322 + 155 * i;
-    text(
-      vi(s.label) + " / " + vi(s.view) + "    ·    " + vi(s.status),
-      68,
-      y,
-      27,
-      "#067567",
-    );
-    text(vi(s.reason), 68, y + 38, 22);
-    text(
-      s.image.width +
-        " × " +
-        s.image.height +
-        " px   ·   " +
-        (s.spacing
-          ? "Hàng × cột: " + s.spacing.join(" × ") + " mm"
-          : "Chưa có tỉ lệ quy đổi sang mm") +
-        "   ·   " +
-        (s.auto
-          ? "Mốc tư thế tự động" + (s.corrected ? ", đã chỉnh thủ công" : "")
-          : "Mốc do người dùng đánh dấu"),
-      68,
-      y + 76,
-      22,
-    );
-    text(
-      Object.entries(s.info)
-        .map(([k, v]) => vi(k) + " " + vi(v))
-        .join("    "),
-      68,
-      y + 108,
-      20,
-    );
+  const date = new Date().toLocaleString("vi-VN", {
+    dateStyle: "short",
+    timeStyle: "short",
   });
-  for (let i = 0; i < records.length; i += 2) {
-    const sheet = page("02   Ảnh gốc và ảnh đã đánh dấu");
-    records.slice(i, i + 2).forEach((s, j) => {
-      const y = 245 + 695 * j;
-      sheet.text(vi(s.label) + " / " + vi(s.view), 68, y);
-      sheet.text(
-        "Đã đánh dấu · Độ sáng " +
-          s.bright +
-          "% · Tương phản " +
-          s.contrast +
-          "%",
-        632,
-        y,
-        21,
+  const perPage =
+    records.length > 4 ? Math.ceil(records.length / 2) : records.length;
+  const total = Math.ceil(records.length / perPage);
+  for (let start = 0; start < records.length; start += perPage) {
+    const scans = records.slice(start, start + perPage);
+    const page = document.createElement("canvas");
+    page.width = 1240;
+    page.height = 1754;
+    pages.push(page);
+    const ctx = page.getContext("2d");
+    const ink = "#122f3f",
+      teal = "#00685b",
+      muted = "#415f6c";
+    function box(x, y, w, h, color) {
+      ctx.fillStyle = color;
+      ctx.fillRect(x, y, w, h);
+    }
+    function text(str, x, y, size = 24, color = ink, bold = false, max = 1120) {
+      ctx.fillStyle = color;
+      ctx.font = (bold ? "bold " : "") + size + "px Arial";
+      ctx.fillText(str, x, y, max);
+    }
+    box(0, 0, 1240, 1754, "white");
+    box(0, 0, 1240, 10, teal);
+    text("TTP    /    CỘT SỐNG", 58, 70, 26, teal, true);
+    text(date, 917, 70, 23, muted);
+    text("Kết quả đo trên phim " + vi(records[0].kind), 58, 137, 45, ink, true);
+    const types = [
+      ...new Set(scans.flatMap((s) => s.marks.map((m) => m.name))),
+    ];
+    const legendY = 1565 - types.length * 42;
+    const block = Math.floor((legendY - 195) / scans.length);
+    scans.forEach((s, i) => {
+      const top = 183 + block * i;
+      const single = scans.length === 1;
+      const iw = single ? 1124 : Math.min(500, block + 80);
+      const ih = single ? Math.min(780, block - 310) : block - 25;
+      ctx.save();
+      ctx.translate(58, top);
+      paint(ctx, s, iw, ih);
+      ctx.restore();
+      const left = single ? 58 : iw + 88,
+        width = 1182 - left;
+      const y = single ? top + ih + 44 : top + 32;
+      text(s.label + "   ·   " + vi(s.view), left, y, 29, ink, true, width);
+      const spacing = s.spacing
+        ? "Bước ảnh " + s.spacing.join(" × ") + " mm"
+        : "Đo theo pixel";
+      text(
+        s.image.width + " × " + s.image.height + " px    •    " + spacing,
+        left,
+        y + 36,
+        22,
+        muted,
+        false,
+        width,
       );
-      for (let k = 0; k < 2; k++) {
-        sheet.ctx.save();
-        sheet.ctx.translate(68 + k * 565, y + 26);
-        paint(sheet.ctx, s, 535, 586, 1, 0, 0, k === 1);
-        sheet.ctx.restore();
-      }
+      const rows = results(s);
+      const room = top + block - y - 65;
+      const cols = rows.length > Math.floor(room / 38) ? 2 : 1;
+      const step = cols === 1 ? 38 : 33;
+      const capacity = Math.floor(room / step) * cols;
+      const overflow = rows.length > capacity;
+      const shown = overflow ? capacity - cols : rows.length;
+      rows.slice(0, shown).forEach(([label, value], j) => {
+        const row = Math.floor(j / cols);
+        const x = left + (j % cols) * (width / cols);
+        const dy = y + 55 + row * step;
+        const col = width / cols;
+        if (row % 2 === 0) box(x, dy, col - 3, step, "#edf6f4");
+        text(
+          label,
+          x + 7,
+          dy + step * 0.72,
+          cols === 2 ? 20 : 24,
+          ink,
+          false,
+          col * 0.62 - 10,
+        );
+        ctx.textAlign = "right";
+        text(
+          value,
+          x + col - 10,
+          dy + step * 0.72,
+          cols === 2 ? 20 : 24,
+          teal,
+          true,
+          col * 0.38 - 5,
+        );
+        ctx.textAlign = "left";
+      });
+      if (overflow)
+        text(
+          "Còn " + (rows.length - shown) + " phép đo trong bảng CSV đầy đủ.",
+          left,
+          y + 78 + (shown / cols) * step,
+          21,
+          muted,
+        );
+      box(58, top + block - 12, 1124, 1, "#c6d9dd");
     });
-  }
-  const rows = records.flatMap((s) =>
-    results(s).map((row) => [vi(s.label), ...row]),
-  );
-  for (let i = 0; i < rows.length; i += 16) {
-    const table = page("03   Kết quả đo");
-    table.text("Ảnh", 68, 255);
-    table.text("Phép đo", 362, 255);
-    table.text("Giá trị", 910, 255);
-    rows.slice(i, i + 16).forEach(([label, name, value], j) => {
-      const y = 330 + j * 80;
-      table.text(label, 68, y);
-      table.text(name, 362, y);
-      table.text(value, 910, y, 24, "#087565");
+    text("Cách đọc số đo", 58, legendY + 26, 28, teal, true);
+    types.forEach((key, i) => {
+      const y = legendY + 73 + i * 42;
+      text(vi(key), 58, y, 23, ink, true, 246);
+      text(definitions[key], 320, y, 23, ink, false, 860);
     });
-  }
-  for (let i = 0; i < rows.length; i += 11) {
-    const notes = page("04   Nhận xét");
-    rows.slice(i, i + 11).forEach(([label, name, value, note], j) => {
-      notes.text(
-        label + "   /   " + name + "   ·   " + value,
-        68,
-        266 + j * 111,
-        26,
-        "#087565",
-      );
-      notes.text(note, 68, 309 + j * 111, 23);
-    });
-    notes.text(
-      "Trái và phải tính theo ảnh hiển thị. Góc máy và tư thế có thể ảnh hưởng tới số đo.",
-      68,
-      1540,
+    text(
+      "Số thứ tự trên phim khớp với từng phép đo. Đơn vị px chỉ khoảng cách theo pixel trên ảnh.",
+      58,
+      1640,
       21,
+      muted,
     );
-    notes.text(
-      "Kết quả kiểm tra ảnh chỉ mang tính sơ bộ. Hãy kiểm tra lại các điểm mốc trước khi dùng số đo.",
-      68,
-      1580,
-      21,
+    text(
+      "Dùng cho học tập. Số đo phụ thuộc vào vị trí mốc và góc chụp.",
+      58,
+      1702,
+      22,
+      muted,
     );
+    text("Trang " + pages.length + " / " + total, 1040, 1702, 22, ink, true);
   }
   const count = pages.length;
   const chunks = [],
@@ -208,5 +225,5 @@ window.exportStudy = function (records, paint, results) {
       xref +
       "\n%%EOF",
   );
-  saveBlob(new Blob(chunks, { type: "application/pdf" }), "report.pdf");
-};
+  download(new Blob(chunks, { type: "application/pdf" }), "TTP-ket-qua.pdf");
+}

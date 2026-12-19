@@ -1,47 +1,91 @@
-import { vi, errorLabel } from "./vi.js";
+import { vi } from "./vi.js?v=4";
 const deg = (r) => (r * 180) / Math.PI;
 const fmt = (n) => n.toFixed(2);
-const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
 const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
-const angle = (a, b) => deg(Math.atan2(b[1] - a[1], b[0] - a[0]));
-function tilt(label, a, b) {
-  const v = Math.abs(deg(Math.atan2(a[1] - b[1], Math.abs(a[0] - b[0]))));
-  const high = a[1] < b[1] ? a : b;
-  return [
-    label,
-    fmt(v) + "°",
-    Math.abs(a[1] - b[1]) < 1
-      ? "Chênh lệch độ cao dưới một pixel."
-      : (high[0] === Math.min(a[0], b[0]) ? "Bên trái ảnh" : "Bên phải ảnh") +
-        " cao hơn.",
-  ];
+// Work in physical coordinates (or aspect-corrected display coordinates).
+function cobb([a, b, c, d]) {
+  const dir = (u, v) => Math.atan2(v[1] - u[1], v[0] - u[0]);
+  const start = dir(a, b);
+  const diff = dir(c, d) - start;
+  const sweep = Math.atan2(Math.sin(2 * diff), Math.cos(2 * diff)) / 2;
+  return { start, sweep, degrees: deg(Math.abs(sweep)) };
 }
-function vertical(label, top, base) {
-  const shift = top[0] - base[0];
-  return [
-    label,
-    fmt(deg(Math.atan2(Math.abs(shift), Math.abs(base[1] - top[1])))) + "°",
-    Math.abs(shift) < 1
-      ? "Độ lệch ngang dưới một pixel."
-      : "Điểm trên lệch về phía " + (shift < 0 ? "trái ảnh." : "phải ảnh."),
+
+function drawCobb(ctx, points, w, h, index) {
+  const [a, b, c, d] = points;
+  const { start, sweep, degrees } = cobb(points);
+  const end = start + sweep;
+  const along = ([x, y], angle, len) => [
+    x + len * Math.cos(angle),
+    y + len * Math.sin(angle),
   ];
+  const cross = (u, v) => u[0] * v[1] - u[1] * v[0];
+  const delta = (u, v) => [u[0] - v[0], u[1] - v[1]];
+  const u = delta(b, a),
+    v = delta(d, c);
+  const t = cross(delta(c, a), v) / cross(u, v);
+  let center = [a[0] + t * u[0], a[1] + t * u[1]];
+  const inFrame = center.every(
+    (n, i) => Number.isFinite(n) && n >= 48 && n <= [w, h][i] - 48,
+  );
+  ctx.save();
+  ctx.shadowColor = "#06131d";
+  ctx.shadowBlur = 3;
+  function dashed(p, q) {
+    ctx.strokeStyle = "#fff5c0";
+    ctx.lineWidth = 1.8;
+    ctx.setLineDash([7, 5]);
+    ctx.beginPath();
+    ctx.moveTo(...p);
+    ctx.lineTo(...q);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  for (const [p, theta] of [
+    [a, start],
+    [c, end],
+  ]) {
+    const length = Math.hypot(w, h) * 2 + Math.hypot(...p);
+    dashed(along(p, theta, -length), along(p, theta, length));
+  }
+  const mid = start + sweep / 2;
+  let flip =
+    Math.cos(mid) * (w / 2 - center[0]) + Math.sin(mid) * (h / 2 - center[1]) <
+    0
+      ? Math.PI
+      : 0;
+  if (!inFrame) {
+    // Translate the lines to a shared origin so an off-screen angle stays visible.
+    const left = w - 158,
+      top = 8 + (((index - 1) * 144) % Math.max(1, h - 148));
+    ctx.fillStyle = "rgba(7,29,43,.93)";
+    ctx.fillRect(left, top, 150, 139);
+    center = [left + 75, top + 56];
+    flip = 0;
+    for (const theta of [start, end])
+      dashed(along(center, theta, -50), along(center, theta, 50));
+  }
+  ctx.beginPath();
+  ctx.strokeStyle = "#ffba47";
+  ctx.lineWidth = 3;
+  ctx.arc(...center, 32, start + flip, end + flip, sweep < 0);
+  ctx.stroke();
+  const label = index + ". Cobb " + fmt(degrees) + "°";
+  ctx.font = "bold 15px Arial";
+  const width = ctx.measureText(label).width + 16;
+  const anchor = inFrame
+    ? along(center, mid + flip, 69)
+    : [center[0], center[1] + 65];
+  const x = Math.max(3, Math.min(w - width - 3, anchor[0] - width / 2));
+  const y = Math.max(3, Math.min(h - 29, anchor[1] - 12));
+  ctx.fillStyle = "#102633";
+  ctx.fillRect(x, y, width, 25);
+  ctx.fillStyle = "#ffce70";
+  ctx.fillText(label, x + 8, y + 18);
+  ctx.restore();
 }
 export function results(s) {
   const rows = [];
-  if (s.auto) {
-    const [a, b, c, d] = s.points;
-    if (d)
-      rows.push(
-        tilt("Độ nghiêng vai", a, b),
-        tilt("Độ nghiêng hông", c, d),
-        vertical("Độ nghiêng thân", mid(a, b), mid(c, d)),
-      );
-    else
-      rows.push(
-        vertical("Góc tai – vai", a, b),
-        vertical("Độ nghiêng thân", b, c),
-      );
-  }
   const [dy, dx] = s.spacing || [1, 1],
     unit = s.spacing ? " mm" : " px";
   s.marks.forEach((m, i) => {
@@ -49,10 +93,9 @@ export function results(s) {
     const [a, b, c, d] = p;
     const name = i + 1 + ". " + vi(m.name);
     if (m.name === "Cobb angle") {
-      const diff = Math.abs(angle(a, b) - angle(c, d)) % 180;
       rows.push([
         name,
-        fmt(Math.min(diff, 180 - diff)) + "°",
+        fmt(cobb(p).degrees) + "°",
         "Góc nhỏ giữa hai đường mâm tận đã chọn.",
       ]);
     } else if (m.name === "Centerline") {
@@ -144,29 +187,12 @@ export function paint(
     }
   }
   if (overlay) {
-    if (s.auto) {
-      const [a, b, c, d] = s.points;
-      const upper = d ? mid(a, b) : b,
-        lower = d ? mid(c, d) : c;
-      line([lower, [lower[0], upper[1]]], "white", true);
-      if (d) {
-        for (const [u, v] of [
-          [a, b],
-          [c, d],
-        ]) {
-          line([u, [v[0], u[1]]], "white", true);
-          line([u, v]);
-          line([v, [v[0], u[1]]], "#ff9063");
-        }
-        line([upper, lower]);
-      } else line([a, b, c]);
-      s.points.forEach((p) => dot(p));
-    }
     function drawMark(m, index) {
       const p = m.points;
       if (m.name === "Cobb angle") {
         line(p.slice(0, 2));
         line(p.slice(2));
+        if (index && s.showConstruction) drawCobb(ctx, p.map(pos), w, h, index);
       } else line(m.name === "Area" && index ? [...p, p[0]] : p);
       if (m.name === "Centerline" && p.length > 1) {
         const a = p[0],
