@@ -395,3 +395,98 @@ nav button {
     gap: 10px;
   }
 }
+.photo {
+  position: relative;
+}
+#loupe {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: min(160px, 42%);
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  pointer-events: none;
+  border: 2px solid #70e0c2;
+  box-shadow: 0 2px 16px #0008;
+}
+.stage button.selected {
+  background: #72e4cf;
+  color: #092834;
+}
+.stage .bar {
+  gap: 7px;
+}
+.extras button {
+  border: 1px solid #537281;
+  background: #1e394a;
+  color: #e1f1f1;
+  font-size: 14px;
+}
+.filters {
+  margin-top: 14px;
+  padding: 14px;
+  background: #193545;
+  border-radius: 12px;
+}
+#filter {
+  flex: 1;
+  min-width: min(245px, 100%);
+}
+#power {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#power input {
+  width: 86px;
+}
+#active,
+#feedback {
+  color: #86ebd5;
+  font-size: 14px;
+}
+#feedback:not(:empty) {
+  margin-top: 8px;
+}
+#tip {
+  font-size: 14px;
+  color: #c6dce4;
+}
+#slices {
+  background: #d9eee9;
+  padding: 10px;
+  border-radius: 12px;
+}
+#slice {
+  flex: 1;
+  min-width: 90px;
+}
+#mm {
+  width: 100%;
+  padding: 9px;
+  border-radius: 8px;
+  border: 1px solid #b1c4ca;
+}
+#scaleInfo {
+  color: #086254;
+  margin: 8px 0;
+}
+#graph {
+  grid-column: 1/-1;
+  background: white;
+  padding: 20px;
+  border: 1px solid #dae6e8;
+  border-radius: 16px;
+}
+#plot {
+  width: min(100%, 890px);
+  display: block;
+}
+#graph a {
+  color: #086254;
+  font-weight: 600;
+}
+#uncalibrate {
+  margin-bottom: 12px;
+}

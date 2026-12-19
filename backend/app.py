@@ -1,5 +1,6 @@
 """TTP Spine: transient image intake and assisted modality checks."""
 import base64
+import hashlib
 import io
 import re
 import threading
@@ -50,6 +51,7 @@ class ImageCheck:
 
 class Study:
     def __init__(self, upload, kind):
+        self.series = None
         self.spacing = None
         self.meta = {}
         self.tagged = False
@@ -65,7 +67,7 @@ class Study:
             rgb = ImageOps.exif_transpose(image).convert('RGB')
             sample = np.asarray(rgb.resize((128,128)),dtype=float)
             if np.mean(np.ptp(sample,axis=2)>45) > .28:
-                raise ValueError('Use a grayscale spine image. For posture photos choose Camera.')
+                raise ValueError('Use a grayscale spine image.')
             self.image = rgb.convert('L')
             self.image.thumbnail((1600,1600))
         if min(self.image.size) < 96 or ImageStat.Stat(self.image).stddev[0] < 5:
@@ -97,6 +99,15 @@ class Study:
         for field in ['Modality','SliceThickness','MagneticFieldStrength','KVP','InstanceNumber']:
             if field in ds:
                 self.meta[field] = str(ds.get(field))[:24]
+        uid = str(ds.get("SeriesInstanceUID", ""))
+        if uid and kind == "MRI":
+            # Group slices without returning patient fields or raw UIDs.
+            self.series = dict(key=hashlib.sha256(uid.encode()).hexdigest(),
+                               number=int(ds.InstanceNumber) if ds.get("InstanceNumber") is not None else None)
+            if "ImagePositionPatient" in ds and "ImageOrientationPatient" in ds:
+                direction = np.cross(*vectors)
+                self.series.update(position=float(direction @ np.asarray(ds.ImagePositionPatient, float)),
+                                   orientation=vectors.round(4).tolist())
         a = ds.pixel_array.astype(np.float32)
         a *= float(ds.get('RescaleSlope',1))
         a += float(ds.get('RescaleIntercept',0))
@@ -135,4 +146,4 @@ def analyze(image: UploadFile, kind: str = Form(...)):
         buf=io.BytesIO()
         study.image.save(buf,'PNG')
         return dict(status=status, reason=reason, view=study.view or view, info=study.meta,
-                    spacing=study.spacing, pixels=base64.b64encode(buf.getvalue()).decode())
+                    series=study.series, spacing=study.spacing, pixels=base64.b64encode(buf.getvalue()).decode())

@@ -4,12 +4,14 @@ import logging
 from starlette.background import BackgroundTask
 from pathlib import Path
 
+from analysis import router
 import httpx
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 app = FastAPI(title="TTP web")
+app.include_router(router)
 assets = Path(__file__).parent / "static"
 app.mount("/static", StaticFiles(directory=assets), name="static")
 backend_url = os.getenv("BACKEND_URL", "http://127.0.0.1:8001").rstrip("/")

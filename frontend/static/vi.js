@@ -7,6 +7,8 @@ const labels = {
   Axial: "Cắt ngang",
   "Disc height": "Chiều cao đĩa đệm",
   "Cobb angle": "Góc Cobb",
+  Joint: "Góc liên đốt sống",
+  Scale: "Hiệu chuẩn bằng thước",
   Distance: "Khoảng cách",
   Area: "Diện tích",
   Centerline: "Đường tâm cột sống",
@@ -29,8 +31,7 @@ const labels = {
   "Visual check suggests another body region or modality. Select a clearer spine study.":
     "Ảnh có thể thuộc vùng khác hoặc loại phim khác. Hãy chọn phim cột sống rõ hơn.",
   "Maximum photo size is 16 MP.": "Độ phân giải ảnh tối đa là 16 MP.",
-  "Use a grayscale spine image. For posture photos choose Camera.":
-    "Hãy chọn phim cột sống thang xám.",
+  "Use a grayscale spine image.": "Hãy chọn phim cột sống thang xám.",
   "Image too small or too uniform. Choose a clear spine image.":
     "Ảnh quá nhỏ hoặc thiếu tương phản. Hãy chọn phim rõ hơn.",
   "DICOM modality does not match the selected study.":

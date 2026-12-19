@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>TTP · Đo cột sống</title>
-    <link rel="stylesheet" href="/static/style.css?v=spine6" />
+    <link rel="stylesheet" href="/static/style.css?v=spine7" />
   </head>
   <body>
     <header>
@@ -51,6 +51,10 @@
         <small id="kind"></small>
         <h1 id="heading"></h1>
         <p id="guide"></p>
+        <label class="confirm" id="seriesRow" hidden
+          ><input type="checkbox" id="series" />Đọc chuỗi MRI · 2–48 tệp DICOM
+          cùng chuỗi, tổng tối đa 32 triệu pixel</label
+        >
         <div id="slots" class="cards"></div>
         <p id="privacy"></p>
         <button id="run" class="primary">Kiểm tra ảnh →</button>
@@ -75,7 +79,7 @@
           </ul>
         </article>
         <article>
-          <h2>2. Xác nhận hướng và điểm mốc</h2>
+          <h2>2. Hướng chụp và điểm mốc</h2>
           <p>
             Dùng danh sách phía trên khung ảnh để chuyển ảnh. Nếu thấy
             <b>Cần kiểm tra lại</b>, hãy đối chiếu loại phim, vùng cột sống và
@@ -83,9 +87,9 @@
             <b>Đổi ảnh</b>.
           </p>
           <p>
-            Trên phim, chọn hướng chụp trước khi đo. Đổi hướng chụp sẽ xóa các
-            phép đo của ảnh đó. Dùng <b>Chỉnh mốc</b> để kéo các điểm vàng đến
-            vị trí cần đo.
+            Đo ngay sau khi tải ảnh. Chọn hướng để mở các phép đo chuyên biệt.
+            Đổi hướng sẽ bỏ những phép đo không phù hợp với hướng mới. Dùng
+            <b>Chỉnh mốc</b> để kéo các điểm vàng đến vị trí cần đo.
           </p>
         </article>
         <article>
@@ -94,10 +98,11 @@
             <li>
               <b>Góc Cobb.</b> Chọn X-quang, hướng Thẳng. Trên phim tư thế đứng,
               bấm hai điểm dọc mâm tận trên của đốt đầu, rồi hai điểm dọc mâm
-              tận dưới của đốt cuối đoạn cong. Bật <b>Hiện hình dựng góc Cobb</b>
-              để xem hai đoạn mâm tận được kéo dài và hai đường vuông góc nét đứt.
-              Cung màu vàng đánh dấu góc Cobb tại giao điểm hai đường vuông góc.
-              Tùy chọn này cũng áp dụng cho PDF.
+              tận dưới của đốt cuối đoạn cong. Bật
+              <b>Hiện hình dựng góc</b>
+              để xem hai đoạn mâm tận được kéo dài và hai đường vuông góc nét
+              đứt. Cung màu vàng đánh dấu góc Cobb tại giao điểm hai đường vuông
+              góc. Tùy chọn này cũng áp dụng cho PDF.
             </li>
             <li>
               <b>Chiều cao đĩa đệm.</b> Chọn MRI, hướng Dọc. Đặt hai mốc đối
@@ -116,10 +121,10 @@
           </ul>
           <p>
             Dùng <b>+</b>, <b>−</b> hoặc con lăn chuột để thu phóng. Chọn
-            <b>Kéo ảnh</b> để di chuyển, <b>Vừa khung</b> để xem toàn cảnh.
-            Bấm lại <b>Kéo ảnh</b> hoặc <b>Chỉnh mốc</b> đang bật để tiếp tục đo. <b>Hoàn tác</b> bỏ điểm vừa đặt hoặc phép
-            đo gần nhất. <b>Xóa phép đo</b> xóa các nét đo thủ công của ảnh hiện
-            tại.
+            <b>Kéo ảnh</b> để di chuyển, <b>Vừa khung</b> để xem toàn cảnh. Bấm
+            lại <b>Kéo ảnh</b> hoặc <b>Chỉnh mốc</b> đang bật để tiếp tục đo.
+            <b>Hoàn tác</b> bỏ điểm vừa đặt hoặc phép đo gần nhất.
+            <b>Xóa phép đo</b> xóa các nét đo thủ công của ảnh hiện tại.
           </p>
         </article>
         <article>
@@ -132,8 +137,8 @@
           </p>
           <p>
             Nếu nút <b>Tải báo cáo PDF</b> còn mờ, hãy kiểm tra số ảnh đã sẵn
-            sàng, xác nhận từng ảnh, hoàn thành ít nhất một phép đo trên mỗi
-            phim và kết thúc nét đang vẽ.
+            sàng, hoàn thành ít nhất một phép đo trên mỗi phim và kết thúc nét
+            đang vẽ.
           </p>
           <p>
             Báo cáo dài 1–2 trang, gồm phim có đánh dấu, số đo và giải thích.
@@ -142,7 +147,46 @@
           </p>
         </article>
         <article>
-          <h2>5. Quay lại mà vẫn giữ số đo</h2>
+          <h2>5. Công cụ nâng cao</h2>
+          <p>
+            <b>Chuỗi MRI.</b> Bật chế độ chuỗi trước khi chọn 2–48 tệp DICOM đơn
+            khung cùng lần chụp và cùng chuỗi. Dùng thanh trượt hoặc con lăn
+            trên phim để duyệt, giữ Shift khi cuộn để thu phóng. Hoàn tất nét đo
+            trước khi chuyển lát. PDF lấy tối đa 8 lát đã đo, CSV chứa mọi lát
+            đã đo.
+          </p>
+          <p>
+            <b>Bộ lọc.</b> Chọn bộ lọc, điều chỉnh mức rồi bấm Áp dụng. Mỗi lần
+            dùng lại ảnh ban đầu đã chuyển sang thang xám 8 bit. Xem ảnh gốc để
+            đối chiếu. Khôi phục trả độ sáng, tương phản và bộ lọc về mặc định.
+            Tải PNG lưu khung đang xem cùng các mốc.
+          </p>
+          <p>
+            <b>Kính lúp và hút biên.</b> Di chuột trên phim để phóng đại. Khi
+            bật hút biên, điểm mới có thể dịch tới biên Canny gần nhất trên ảnh
+            ban đầu, tối đa 12 pixel ảnh và 14 pixel màn hình. Kiểm tra lại bằng
+            Chỉnh mốc. Biên sáng tối có thể không trùng mốc giải phẫu.
+          </p>
+          <p>
+            <b>Hiệu chuẩn.</b> Khi thiếu bước điểm ảnh, chọn Hiệu chuẩn, nhập
+            chiều dài thật (mm), bấm hai đầu thước chuẩn cùng mặt phẳng đo. Giả
+            định pixel vuông. Hệ số áp dụng riêng cho ảnh đó, kể cả số đo cũ.
+            Nếu không có thước, giữ đơn vị px.
+          </p>
+          <p>
+            <b>Góc liên đốt.</b> Đặt hai điểm trên mỗi mâm tận đối diện của hai
+            đốt liền kề. Kết quả là góc nhỏ giữa hai đường, không thể hiện hướng
+            nghiêng.
+          </p>
+          <p>
+            <b>Đường tâm.</b> Chọn ít nhất ba tâm từ trên xuống, bấm Hoàn tất.
+            Đường xanh nội suy qua mốc, đường trắng nối hai đầu. Đường tím là
+            trục hồi quy. Đồ thị riêng cho từng phép đo dùng trục tím làm chuẩn,
+            dấu dương về bên phải ảnh. Các đoạn nội suy có thể vượt quá mốc.
+          </p>
+        </article>
+        <article>
+          <h2>6. Quay lại mà vẫn giữ số đo</h2>
           <p>
             Từ màn hình đo, bấm <b>Quay lại</b> để về bước chọn ảnh, sau đó chọn
             <b>Tiếp tục đo</b> để mở lại kết quả. Nút <b>Trang chủ</b> đưa bạn
@@ -165,6 +209,14 @@
           ><button class="primary" id="pdf">Tải báo cáo PDF</button>
         </div>
         <p id="progress"></p>
+        <div id="slices" class="bar" hidden>
+          <button id="prev">← Trước</button
+          ><input type="range" id="slice" aria-label="Lát cắt" min="1" /><button
+            id="next"
+          >
+            Sau →</button
+          ><span id="sliceInfo"></span>
+        </div>
         <div class="layout">
           <div class="stage">
             <div class="bar">
@@ -173,7 +225,58 @@
               ><button id="pan">Kéo ảnh</button
               ><button id="edit">Chỉnh mốc</button>
             </div>
-            <canvas id="canvas"></canvas>
+            <div class="bar extras">
+              <button id="lens">Kính lúp ×3</button
+              ><button id="snap">Hút vào biên</button>
+              <button id="original">Xem ảnh gốc</button
+              ><button id="png">Tải PNG</button>
+            </div>
+            <div class="photo">
+              <canvas id="canvas"></canvas
+              ><canvas hidden width="160" height="160" id="loupe"></canvas>
+            </div>
+            <div id="feedback" role="status"></div>
+            <div class="filters">
+              <div class="bar"><b>Xử lý ảnh</b><span id="active"></span></div>
+              <div class="bar">
+                <select id="filter" aria-label="Chọn bộ lọc">
+                  <optgroup label="Tương phản">
+                    <option value="clahe">
+                      Tăng tương phản cục bộ · CLAHE
+                    </option>
+                    <option value="combo">Giảm nhiễu + CLAHE</option>
+                    <option value="equal">Cân bằng sáng toàn ảnh</option>
+                    <option value="gamma">Chỉnh gamma</option>
+                    <option value="invert">Đảo sáng tối</option>
+                  </optgroup>
+                  <optgroup label="Nhiễu và độ nét">
+                    <option value="bilateral">Giảm nhiễu giữ biên</option>
+                    <option value="median">Giảm nhiễu đốm · Trung vị</option>
+                    <option value="gaussian">Làm mịn Gaussian</option>
+                    <option value="sharp">Tăng độ nét</option>
+                  </optgroup>
+                  <optgroup label="Khảo sát cấu trúc">
+                    <option value="edges">Đường biên · Canny</option>
+                    <option value="sobel">Biến thiên sáng · Sobel</option>
+                    <option value="local">Phân ngưỡng cục bộ</option>
+                    <option value="detail">Chi tiết sáng · Top-hat</option>
+                  </optgroup></select
+                ><label id="power"
+                  >Mức
+                  <input
+                    type="range"
+                    id="strength"
+                    min="1"
+                    max="10"
+                    value="5"
+                  />
+                  <output id="amount">5</output></label
+                >
+                <button id="apply" class="primary">Áp dụng</button
+                ><button id="clearFilter">Khôi phục</button>
+              </div>
+              <div id="tip"></div>
+            </div>
             <div class="controls">
               <label
                 >Độ sáng<input
@@ -198,17 +301,26 @@
             <p id="reason"></p>
             <div id="metadata"></div>
             <label>Hướng chụp<select id="view"></select></label>
-            <label class="confirm"
-              ><input type="checkbox" id="confirm" />
-              <span id="confirmText"></span
-            ></label>
+            <p id="orientation"></p>
             <fieldset id="tools">
               <legend>Các phép đo</legend>
               <select id="method" aria-label="Chọn phép đo"></select>
               <p id="help"></p>
+              <div id="scaleBox" hidden>
+                <label
+                  >Chiều dài chuẩn (mm)<input
+                    type="number"
+                    min="0.001"
+                    step="any"
+                    id="mm"
+                    value="10"
+                /></label>
+              </div>
+              <div id="scaleInfo"></div>
+              <button hidden id="uncalibrate">Bỏ hiệu chuẩn</button>
               <label class="confirm" hidden id="cobbRow"
                 ><input type="checkbox" id="construction" checked />Hiện hình
-                dựng góc Cobb</label
+                dựng góc</label
               >
               <div class="bar">
                 <button id="finish">Hoàn tất</button
@@ -218,6 +330,20 @@
               <div id="results"></div>
             </fieldset>
           </aside>
+          <article id="graph" hidden>
+            <small>ĐƯỜNG TÂM · HỒI QUY TUYẾN TÍNH</small>
+            <p id="graphNote"></p>
+            <img
+              id="plot"
+              data-key=""
+              hidden
+              alt="Độ lệch ngang theo khoảng cách từ mốc đầu"
+            />
+            <button id="retry" hidden>Thử lại</button
+            ><a id="chartSave" download="TTP-duong-tam.png" hidden
+              >Tải đồ thị PNG</a
+            >
+          </article>
         </div>
       </section>
       <footer>
@@ -226,6 +352,6 @@
       </footer>
     </main>
 
-    <script type="module" src="/static/studio.js?v=spine6"></script>
+    <script type="module" src="/static/studio.js?v=spine7"></script>
   </body>
 </html>

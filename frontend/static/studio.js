@@ -1,7 +1,7 @@
-import { exportStudy, exportTable } from "./report.js?v=6";
-import { vi, errorLabel } from "./vi.js?v=4";
+import { exportStudy, exportTable } from "./report.js?v=7";
+import { vi, errorLabel } from "./vi.js?v=7";
 
-import { results, paint } from "./geometry.js?v=6";
+import { results, paint } from "./geometry.js?v=7";
 const $ = (id) => document.getElementById(id);
 const status = (text) => ($("status").textContent = text);
 const canvas = $("canvas");
@@ -68,7 +68,7 @@ function route() {
     else go(target);
   };
   for (const name of Object.keys(stageTitle)) $(name).hidden = name !== screen;
-  $("run").disabled = false;
+  $("run").disabled = $("series").disabled = false;
   $("slots")
     .querySelectorAll("input")
     .forEach((el) => (el.disabled = false));
@@ -89,10 +89,12 @@ for (const button of document.querySelectorAll("[data-kind]")) {
   button.onclick = () => go(base + "/" + paths[button.dataset.kind]);
 }
 function setupInputs() {
+  $("seriesRow").hidden = kind !== "MRI";
+  $("series").checked = false;
   $("kind").textContent = vi(kind).toUpperCase();
   $("heading").textContent = "Chọn phim " + vi(kind) + " cột sống";
   $("guide").textContent =
-    "Chọn 1–8 phim đã ẩn danh, sau đó xác nhận hướng chụp và đánh dấu các mốc trên từng ảnh.";
+    "Chọn 1–8 phim đã ẩn danh, sau đó đánh dấu các mốc trên từng ảnh.";
   $("privacy").textContent =
     "DICOM đơn khung không nén, JPEG, PNG hoặc WebP · Tối đa 20 MB mỗi ảnh. Phim được xử lý tạm thời trên máy chủ.";
   $("slots").replaceChildren();
@@ -107,6 +109,13 @@ function setupInputs() {
       '"><span></span>';
     const input = box.querySelector("input");
     input.multiple = true;
+    $("series").onchange = () => {
+      $("guide").textContent = $("series").checked
+        ? "Chọn các lát cắt thuộc một chuỗi MRI."
+        : "Chọn 1–8 phim riêng lẻ.";
+      input.value = "";
+      input.onchange();
+    };
     box.lastChild.textContent = "Chưa chọn tệp";
     input.onchange = () => {
       s = null;
@@ -141,12 +150,16 @@ $("run").onclick = async () => {
 
   const inputs = Array.from($("slots").querySelectorAll("input"));
   const files = inputs.flatMap((el) => Array.from(el.files));
-  if (files.length < 1 || files.length > 8)
+  const stack = kind === "MRI" && $("series").checked;
+  if (stack && (files.length < 2 || files.length > 48))
+    return status("Chọn 2–48 tệp DICOM.");
+  if (!stack && (files.length < 1 || files.length > 8))
     return status("Hãy chọn từ 1 đến 8 ảnh.");
   const next = [];
+  let pixels = 0;
   let label = "";
   $("run").disabled = true;
-  inputs.forEach((input) => (input.disabled = true));
+  [$("series"), ...inputs].forEach((input) => (input.disabled = true));
   try {
     for (const [i, file] of files.entries()) {
       if (id !== version) return;
@@ -155,18 +168,34 @@ $("run").onclick = async () => {
       if (!file.size || file.size > 20 * 1e6)
         throw Error("Tệp trống hoặc vượt quá dung lượng cho phép.");
       const rec = await medical(file);
+      if (id !== version) return;
+      if (
+        stack &&
+        (!rec.series || (next.length && rec.series.key !== next[0].series.key))
+      )
+        throw Error("Chỉ chọn DICOM MRI có cùng mã chuỗi.");
+      pixels += rec.image.width * rec.image.height;
+      if (stack && pixels > 32000000)
+        throw Error(
+          "Tổng kích thước vượt 32 triệu pixel. Hãy chọn ít lát hơn.",
+        );
       next.push({
         ...rec,
+        stack,
+        source: rec.image,
+        native: rec.spacing,
+        level: 5,
+        filter: "clahe",
         label,
         marks: [],
         showConstruction: true,
         bright: 100,
         contrast: 100,
-        confirmed: false,
         kind,
       });
     }
     if (id !== version) return;
+    if (stack) sortSlices(next);
     records = next;
     $("study").replaceChildren(
       ...records.map((r, i) => new Option(vi(r.label), i)),
@@ -184,22 +213,31 @@ $("run").onclick = async () => {
             : "Không thể đọc ảnh hoặc kết nối máy chủ. Hãy thử lại."),
       );
   } finally {
-    inputs.forEach((input) => (input.disabled = false));
+    [$("series"), ...inputs].forEach((input) => (input.disabled = false));
     if (id === version) $("run").disabled = false;
   }
 };
 $("replace").onclick = () => $("back").click();
-$("study").onchange = () => select(+$("study").value);
 function select(index) {
   s = records[index];
+  $("study").value = index;
+  $("slices").hidden = !s.stack;
+  $("slice").max = records.length;
+  $("slice").value = index + 1;
+  $("sliceInfo").textContent =
+    index + 1 + " / " + records.length + " · " + s.order;
+  $("prev").disabled = index === 0;
+  $("next").disabled = index === records.length - 1;
+  $("filter").value = s.filter;
+  $("strength").value = s.level;
+  tip();
+  $("loupe").hidden = true;
+  $("feedback").textContent = "";
+  showOriginal = false;
   draft = [];
   drag = null;
   $("state").textContent = vi(s.status);
   $("reason").textContent = vi(s.reason);
-  $("metadata").textContent = [
-    ...Object.entries(s.info).map(([k, v]) => vi(k) + ": " + vi(v)),
-    s.spacing ? s.spacing.join(" × ") + " mm/px" : "Đơn vị đo theo pixel",
-  ].join(" · ");
   const options =
     kind === "MRI"
       ? ["", "Sagittal", "Axial", "Coronal"]
@@ -208,28 +246,24 @@ function select(index) {
     ...options.map((v) => new Option(vi(v) || "Chọn hướng chụp", v)),
   );
   $("view").value = s.view;
-  $("confirmText").textContent =
-    "Tôi xác nhận ảnh có cột sống, đúng loại phim và hướng chụp.";
   $("bright").value = s.bright;
   $("contrast").value = s.contrast;
-  $("confirm").checked = s.confirmed;
   methods();
   fit();
 }
 $("view").onchange = () => {
   s.view = $("view").value;
-  s.marks = [];
   draft = [];
-  s.confirmed = false;
-  $("confirm").checked = false;
   methods();
-};
-$("confirm").onchange = () => {
-  s.confirmed = $("confirm").checked;
-  status("");
+  const valid = new Set([...$("method").options].map((o) => o.value));
+  s.marks = s.marks.filter((m) => valid.has(m.name));
   draw();
 };
 const help = {
+  Scale:
+    "Nhập độ dài thực rồi chọn hai đầu thước trong ảnh. Dùng thước cùng mặt phẳng với vùng đo.",
+  Joint:
+    "Chọn hai điểm trên mâm tận dưới của đốt trên, rồi hai điểm trên mâm tận trên của đốt dưới.",
   Distance: "Chọn hai đầu đoạn thẳng cần đo.",
   Area: "Chọn các đỉnh theo thứ tự, tránh để các cạnh cắt nhau. Bấm Hoàn tất để khép vùng.",
   "Disc height":
@@ -239,8 +273,17 @@ const help = {
   Centerline: "Chọn ít nhất 3 tâm đốt sống từ trên xuống, rồi bấm Hoàn tất.",
 };
 function methods() {
+  $("orientation").textContent = s.view
+    ? ""
+    : kind === "MRI"
+      ? "Có thể đo ngay. Chọn hướng dọc để đo chiều cao đĩa đệm."
+      : "Có thể đo ngay. Chọn hướng thẳng để đo góc Cobb.";
   const list = ["Distance", "Area"];
-  if (s.view !== "Axial") list.unshift("Centerline");
+  if (s.view && s.view !== "Axial") {
+    list.unshift("Centerline");
+    list.push("Joint");
+  }
+  if (!s.native) list.push("Scale");
   if (kind === "MRI" && s.view === "Sagittal") list.unshift("Disc height");
   if (kind === "X-ray" && s.view === "Frontal") list.unshift("Cobb angle");
   $("method").replaceChildren(...list.map((v) => new Option(vi(v), v)));
@@ -276,36 +319,67 @@ function draw() {
   canvas.height = h * r;
   const ctx = canvas.getContext("2d");
   ctx.scale(r, r);
-  transform = paint(ctx, s, w, h, zoom, x, y, true, draft);
-  $("cobbRow").hidden =
-    s.method !== "Cobb angle" && !s.marks.some((m) => m.name === "Cobb angle");
+  const displayed = showOriginal
+    ? { ...s, image: s.source, bright: 100, contrast: 100 }
+    : s;
+  transform = paint(ctx, displayed, w, h, zoom, x, y, true, draft);
+  $("cobbRow").hidden = ![s.method, ...s.marks.map((m) => m.name)].some((n) =>
+    ["Cobb angle", "Joint"].includes(n),
+  );
+  $("metadata").textContent = [
+    ...Object.entries(s.info).map(([k, v]) => vi(k) + ": " + vi(v)),
+    s.spacing
+      ? s.spacing.map((v) => Number(v.toPrecision(5))).join(" × ") + " mm/px"
+      : "Đơn vị đo theo pixel",
+  ].join(" · ");
+  $("scaleBox").hidden = s.method !== "Scale";
+  $("uncalibrate").hidden = !s.manual;
+  $("scaleInfo").textContent = s.manual
+    ? "Thước chuẩn · " + s.spacing[0].toPrecision(5) + " mm/px"
+    : "";
+  $("active").textContent = showOriginal
+    ? "Đang đối chiếu ảnh gốc"
+    : s.modeName || "Chưa lọc";
+  $("original").classList.toggle("selected", showOriginal);
+  $("original").textContent = showOriginal
+    ? "Quay lại ảnh xử lý"
+    : "Xem ảnh gốc";
+  $("apply").disabled = !!s.busy;
+  $("snap").classList.toggle("selected", !!s.snap);
+  $("snap").disabled = !!s.loadingEdges;
+  $("snap").textContent = s.loadingEdges ? "Đang tìm biên…" : "Hút vào biên";
+  graph();
   $("construction").checked = s.showConstruction;
+  $("canvas").style.cursor =
+    tool === "pan" ? "grab" : tool === "edit" ? "move" : "crosshair";
   $("zoom").textContent = Math.round(zoom * 100) + "%";
-  $("confirm").disabled = !s.view;
-  $("tools").disabled = !s.confirmed;
   $("edit").disabled = !s.marks.length;
   $("finish").disabled =
     draft.length < 3 || !["Area", "Centerline"].includes(s.method);
+  const ready = measured();
   $("pdf").disabled =
-    !!draft.length || records.some((a) => !a.confirmed || !a.marks.length);
-  $("csv").hidden =
-    $("pdf").disabled || !records.some((a) => a.marks.length > 4);
-  $("pdf").title =
-    "Xác nhận tất cả các ảnh và hoàn thành phép đo trên từng phim.";
+    !!draft.length ||
+    !ready.length ||
+    ready.length > 8 ||
+    records.some((a) => a.busy) ||
+    (!s.stack && ready.length !== records.length);
+  $("csv").hidden = !ready.length || !!draft.length;
+  $("pdf").title = "Hoàn tất các điểm đo để tải báo cáo.";
   $("results").replaceChildren();
-  if (s.confirmed)
-    for (const [name, val, desc] of results(s)) {
-      const p = document.createElement("p"),
-        b = document.createElement("b");
-      b.textContent = name + " · " + val;
-      p.append(b, desc);
-      $("results").append(p);
-    }
-  $("progress").textContent =
-    records.filter((a) => a.confirmed && a.marks.length).length +
-    " / " +
-    records.length +
-    " ảnh đã sẵn sàng. Xác nhận từng ảnh và hoàn thành các phép đo để tải báo cáo.";
+  for (const [name, val, desc] of results(s)) {
+    const p = document.createElement("p"),
+      b = document.createElement("b");
+    b.textContent = name + " · " + val;
+    p.append(b, desc);
+    $("results").append(p);
+  }
+  $("progress").textContent = s.stack
+    ? ready.length +
+      " lát đã đo · PDF tối đa 8 lát, CSV gồm tất cả lát đã đo. Cuộn để chuyển lát, Shift + cuộn để thu phóng."
+    : records.filter((a) => a.marks.length).length +
+      " / " +
+      records.length +
+      " ảnh đã sẵn sàng. Hoàn thành các phép đo để tải báo cáo.";
 }
 function fit() {
   zoom = 1;
@@ -322,10 +396,12 @@ $("minus").onclick = () => change(0.8);
 $("fit").onclick = fit;
 canvas.onwheel = (e) => {
   e.preventDefault();
+  if (s.stack && !e.shiftKey) return stepSlice(Math.sign(e.deltaY));
   change(e.deltaY < 0 ? 1.15 : 1 / 1.15);
 };
 for (const key of ["bright", "contrast"])
   $(key).oninput = () => {
+    showOriginal = false;
     s[key] = +$(key).value;
     draw();
   };
@@ -340,7 +416,26 @@ $("reset").onclick = () => {
   setTool("mark");
 };
 $("finish").onclick = () => {
-  s.marks.push({ name: s.method, points: draft });
+  if (s.method === "Scale") {
+    const mm = +$("mm").value;
+    if (!(mm > 0 && mm <= 10000)) {
+      draft.pop();
+      note(
+        "Nhập độ dài chuẩn lớn hơn 0 và tối đa 10.000 mm, sau đó chọn lại điểm cuối.",
+      );
+      return;
+    }
+    const factor = mm / distance(...draft);
+    s.manual = true;
+    s.spacing = [factor, factor];
+    draft = [];
+    recompute();
+    methods();
+    return;
+  }
+  const mark = { name: s.method, points: draft };
+  s.marks.push(mark);
+  if (mark.name === "Centerline") requestCurve(s, mark);
   draft = [];
   draw();
 };
@@ -360,23 +455,28 @@ canvas.onpointerdown = (e) => {
     if (p && distance(transform.pos(p), q) < 24) drag = { p };
     return;
   }
-  if (!s.confirmed) return status("Hãy xác nhận hướng chụp trước khi đo.");
-  const p = transform.local(...q);
+  let p = transform.local(...q);
   if (p[0] < 0 || p[0] > s.image.width || p[1] < 0 || p[1] > s.image.height)
     return;
+  if (s.snap && !["Centerline", "Scale"].includes(s.method)) p = snapPoint(p);
   if (draft.length && distance(p, draft.at(-1)) < 0.1) return;
+  if (s.method === "Centerline" && draft.length >= 512)
+    return note("Đã đạt giới hạn 512 mốc. Bấm Hoàn tất.");
   if (s.method === "Centerline" && draft.length && p[1] <= draft.at(-1)[1])
     return status("Hãy chọn các tâm đốt sống từ trên xuống.");
   status("");
   draft.push(p);
   if (
     draft.length ===
-    { "Cobb angle": 4, Distance: 2, "Disc height": 2 }[s.method]
+    { Joint: 4, Scale: 2, "Cobb angle": 4, Distance: 2, "Disc height": 2 }[
+      s.method
+    ]
   )
     $("finish").onclick();
   draw();
 };
 canvas.onpointermove = (e) => {
+  magnify(e);
   if (!drag) return;
   if (drag.origin) {
     x = e.clientX - drag.origin[0];
@@ -395,19 +495,296 @@ canvas.onpointermove = (e) => {
       )
         return;
       if (m.points.some((a) => a !== drag.p && distance(a, p) < 0.1)) return;
+      if (m.name === "Centerline") {
+        m.fit = null;
+        m.ticket = null;
+        drag.curve = m;
+      }
     }
     drag.p.splice(0, 2, ...p);
   }
   draw();
 };
-canvas.onlostpointercapture = () => (drag = null);
+canvas.onlostpointercapture = () => {
+  if (drag?.curve) requestCurve(s, drag.curve);
+  drag = null;
+};
+canvas.onpointerleave = () => {
+  $("loupe").hidden = true;
+};
 window.addEventListener("resize", draw);
 $("construction").onchange = () => {
   s.showConstruction = $("construction").checked;
   draw();
 };
-$("pdf").onclick = () => exportStudy(records, paint, results);
-
+let showOriginal = false;
+const note = (text) => ($("feedback").textContent = text);
+const measured = () => records.filter((a) => a.marks.length);
+function sortSlices(list) {
+  const signature = (r) =>
+    JSON.stringify([
+      r.image.width,
+      r.image.height,
+      r.spacing,
+      r.series.orientation,
+    ]);
+  if (new Set(list.map(signature)).size !== 1)
+    throw Error("Các lát khác kích thước, hướng hoặc bước ảnh.");
+  for (const field of ["position", "number"]) {
+    const values = list.map((r) => r.series[field]);
+    if (values.every(Number.isFinite) && new Set(values).size === list.length) {
+      list.sort((a, b) => a.series[field] - b.series[field]);
+      list.forEach((r, i) => {
+        r.label = "Lát " + (i + 1);
+        r.order =
+          field === "position" ? "Theo vị trí DICOM" : "Theo số thứ tự DICOM";
+      });
+      return;
+    }
+  }
+  throw Error("Thiếu thứ tự lát hợp lệ hoặc có tệp trùng.");
+}
+function stepSlice(d) {
+  const index = records.indexOf(s) + d;
+  if (draft.length) {
+    $("slice").value = records.indexOf(s) + 1;
+    return note("Hoàn tất hoặc hoàn tác các điểm trước khi chuyển lát.");
+  }
+  if (index >= 0 && index < records.length) select(index);
+}
+$("prev").onclick = () => stepSlice(-1);
+$("next").onclick = () => stepSlice(1);
+$("slice").oninput = () =>
+  stepSlice(+$("slice").value - 1 - records.indexOf(s));
+$("study").onchange = () => {
+  const i = +$("study").value;
+  $("study").value = records.indexOf(s);
+  stepSlice(i - records.indexOf(s));
+};
+$("pdf").onclick = () => exportStudy(measured(), paint, results);
+$("csv").onclick = () => exportTable(measured(), results);
+$("png").onclick = () => {
+  const link = document.createElement("a");
+  link.href = canvas.toDataURL();
+  link.download = "TTP-khung-anh.png";
+  link.click();
+};
+$("original").onclick = () => {
+  showOriginal = !showOriginal;
+  draw();
+};
+$("clearFilter").onclick = () => {
+  s.job = null;
+  s.busy = false;
+  s.image = s.source;
+  s.modeName = "";
+  s.bright = s.contrast = 100;
+  $("bright").value = $("contrast").value = 100;
+  showOriginal = false;
+  note("");
+  draw();
+};
+const tips = {
+  edges: "Mức cao chỉ giữ các biên mạnh. Đường biên có thể do nhiễu.",
+  local: "Tách vùng sáng và tối theo lân cận, không phân loại mô.",
+  gamma: "Mức 5 giữ nguyên, dưới 5 làm sáng, trên 5 làm tối.",
+  detail: "Làm nổi các vùng sáng nhỏ hơn kích thước lân cận.",
+  median: "Mức 1–5 dùng cửa sổ 3×3, mức 6–10 dùng 5×5.",
+  sobel: "Làm nổi vùng chuyển sáng nhanh. Mức cao tăng cường độ nét biên.",
+};
+function tip() {
+  s.filter = $("filter").value;
+  s.level = +$("strength").value;
+  $("power").hidden = ["invert", "equal"].includes(s.filter);
+  $("amount").textContent = s.level;
+  $("tip").textContent =
+    tips[s.filter] ||
+    "Áp dụng trên ảnh gốc 8 bit. Dùng Xem ảnh gốc để đối chiếu.";
+}
+$("filter").onchange = $("strength").oninput = tip;
+function offscreen(r) {
+  const c = document.createElement("canvas");
+  c.width = r.source.width;
+  c.height = r.source.height;
+  return c;
+}
+async function filtered(r, mode, level) {
+  const c = offscreen(r),
+    ctx = c.getContext("2d"),
+    { width, height } = c;
+  ctx.drawImage(r.source, 0, 0);
+  const img = ctx.getImageData(0, 0, width, height),
+    gray = new Uint8Array(width * height);
+  for (let i = 0; i < gray.length; i++) gray[i] = img.data[4 * i];
+  const response = await fetch(
+    "/api/filter?" + new URLSearchParams({ mode, width, height, level }),
+    { method: "POST", body: gray, signal: AbortSignal.timeout(90000) },
+  );
+  if (!response.ok) throw Error();
+  const output = new Uint8Array(await response.arrayBuffer());
+  if (output.length !== gray.length) throw Error();
+  return { output, c, ctx, img };
+}
+$("apply").onclick = async () => {
+  const r = s,
+    job = (r.job = Symbol()),
+    { filter, level } = r;
+  const label =
+    $("filter").selectedOptions[0].textContent +
+    ($("power").hidden ? "" : " · " + level);
+  r.busy = true;
+  note("Đang xử lý…");
+  draw();
+  try {
+    const { output, c, ctx, img } = await filtered(r, filter, level);
+    if (job !== r.job) return;
+    for (let i = 0; i < output.length; i++)
+      img.data[4 * i] = img.data[4 * i + 1] = img.data[4 * i + 2] = output[i];
+    ctx.putImageData(img, 0, 0);
+    r.image = c;
+    r.modeName = label;
+    if (r === s) {
+      showOriginal = false;
+      note("");
+    }
+  } catch {
+    if (r === s && job === r.job)
+      note("Chưa áp dụng được bộ lọc. Kiểm tra kết nối và thử lại.");
+  } finally {
+    if (job === r.job) {
+      r.busy = false;
+      if (s === r) draw();
+    }
+  }
+};
+$("snap").onclick = async () => {
+  const r = s;
+  if (r.snap) {
+    r.snap = false;
+    note("");
+    draw();
+    return;
+  }
+  r.loadingEdges = true;
+  draw();
+  try {
+    if (!r.edges) r.edges = (await filtered(r, "edges", 4)).output;
+    r.snap = true;
+    if (s === r)
+      note(
+        "Hút biên khi đặt mốc mới. Tắt cho đường tâm và hiệu chuẩn. Có thể chỉnh tay.",
+      );
+  } catch {
+    if (r === s) note("Không tải được bản đồ biên.");
+  } finally {
+    r.loadingEdges = false;
+    if (s === r) draw();
+  }
+};
+function snapPoint(p) {
+  let best = p,
+    gap = 14;
+  const { width, height } = s.source;
+  for (
+    let i = Math.max(0, Math.floor(p[0]) - 12);
+    i < Math.min(width, Math.ceil(p[0]) + 13);
+    i++
+  )
+    for (
+      let j = Math.max(0, Math.floor(p[1]) - 12);
+      j < Math.min(height, Math.ceil(p[1]) + 13);
+      j++
+    ) {
+      if (!s.edges[j * width + i]) continue;
+      const q = [i + 0.5, j + 0.5],
+        d = distance(transform.pos(q), transform.pos(p));
+      if (d < gap && distance(q, p) <= 12) {
+        gap = d;
+        best = q;
+      }
+    }
+  return best;
+}
+$("lens").onclick = () => {
+  $("lens").classList.toggle("selected");
+  $("loupe").hidden = true;
+};
+function magnify(e) {
+  if (!$("lens").classList.contains("selected")) return;
+  const l = $("loupe"),
+    ctx = l.getContext("2d"),
+    r = canvas.width / canvas.clientWidth;
+  l.hidden = false;
+  l.style.right = e.offsetX > canvas.clientWidth / 2 ? "auto" : "12px";
+  l.style.left = e.offsetX > canvas.clientWidth / 2 ? "12px" : "auto";
+  ctx.fillStyle = "#06121a";
+  ctx.fillRect(0, 0, 160, 160);
+  const scale = (3 * 160) / l.clientWidth;
+  ctx.drawImage(
+    canvas,
+    80 - e.offsetX * scale,
+    80 - e.offsetY * scale,
+    (canvas.width * scale) / r,
+    (canvas.height * scale) / r,
+  );
+  ctx.fillStyle = "#ffd363";
+  ctx.fillRect(71, 80, 19, 1);
+  ctx.fillRect(80, 71, 1, 19);
+}
+function recompute() {
+  for (const m of s.marks) if (m.name === "Centerline") requestCurve(s, m);
+  note("");
+  draw();
+}
+$("uncalibrate").onclick = () => {
+  s.manual = false;
+  s.spacing = null;
+  recompute();
+};
+async function requestCurve(r, m) {
+  const ticket = (m.ticket = Symbol());
+  m.fit = null;
+  m.failed = false;
+  try {
+    const res = await fetch("/api/curve", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ points: m.points, spacing: r.spacing }),
+      signal: AbortSignal.timeout(60000),
+    });
+    if (!res.ok) throw Error();
+    const fit = await res.json();
+    if (ticket === m.ticket) m.fit = fit;
+  } catch {
+    if (ticket === m.ticket) m.failed = true;
+  }
+  if (r === s) draw();
+}
+function latest() {
+  return s.marks.findLast((m) => m.name === "Centerline");
+}
+$("retry").onclick = () => requestCurve(s, latest());
+function graph() {
+  const m = latest();
+  $("graph").hidden = !m;
+  if (!m) return;
+  $("retry").hidden = !m.failed;
+  $("plot").hidden = $("chartSave").hidden = !m.fit;
+  $("graphNote").textContent = m.failed
+    ? "Không tạo được đồ thị. Kiểm tra kết nối hoặc vị trí các mốc."
+    : !m.fit
+      ? "Đang tính đường nội suy…"
+      : "Phép đo " +
+        (s.marks.indexOf(m) + 1) +
+        " · Lệch lớn nhất tại mốc so với trục tím: " +
+        m.fit.peak.toFixed(2) +
+        " " +
+        m.fit.unit +
+        ". Đồ thị dùng trục hồi quy. Số đo bên cạnh phim dùng đường trắng nối hai đầu.";
+  if (m.fit && (!m.fit.key || $("plot").dataset.key !== m.fit.key)) {
+    m.fit.key = String(performance.now());
+    $("plot").dataset.key = m.fit.key;
+    $("chartSave").href = $("plot").src = "data:image/png;base64," + m.fit.plot;
+  }
+}
 route();
-
-$("csv").onclick = () => exportTable(records, results);

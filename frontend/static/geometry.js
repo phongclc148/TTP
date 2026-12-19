@@ -1,4 +1,4 @@
-import { vi } from "./vi.js?v=4";
+import { vi } from "./vi.js?v=7";
 const deg = (r) => (r * 180) / Math.PI;
 const fmt = (n) => n.toFixed(2);
 const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -11,81 +11,105 @@ function cobb([a, b, c, d]) {
   return { start, sweep, degrees: deg(Math.abs(sweep)) };
 }
 
-function drawCobb(ctx, points, w, h, index) {
-  const [a,b,c,d] = points;
-  const {start, sweep, degrees} = cobb(points);
-  const middle = (p,q) => [(p[0]+q[0])/2,(p[1]+q[1])/2];
-  const shift = ([x,y],theta,r) => [x+r*Math.cos(theta),y+r*Math.sin(theta)];
-  const project = (p,q,t) => (p[0]-q[0])*Math.cos(t)+(p[1]-q[1])*Math.sin(t);
-  const axes = [[middle(a,b),start,distance(a,b)/2],
-                [middle(c,d),start+sweep,distance(c,d)/2]];
-  const mid = start+sweep/2;
-  const origin = middle(axes[0][0],axes[1][0]);
-  const clamp = (n,min,max) => Math.max(min,Math.min(max,n));
+function drawCobb(ctx, points, w, h, index, joint) {
+  const [a, b, c, d] = points;
+  const { start, sweep, degrees } = cobb(points);
+  const middle = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+  const shift = ([x, y], theta, r) => [
+    x + r * Math.cos(theta),
+    y + r * Math.sin(theta),
+  ];
+  const project = (p, q, t) =>
+    (p[0] - q[0]) * Math.cos(t) + (p[1] - q[1]) * Math.sin(t);
+  const axes = [
+    [middle(a, b), start, distance(a, b) / 2],
+    [middle(c, d), start + sweep, distance(c, d) / 2],
+  ];
+  const mid = start + sweep / 2;
+  const origin = middle(axes[0][0], axes[1][0]);
+  const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
   // Choose a nearby vertex. Project it onto each endplate for exact right angles.
   // Prefer the side facing the concavity, without forcing the endplates to meet.
-  const side = sweep * project(axes[1][0],axes[0][0],mid+Math.PI/2) > 0 ? -1 : 1;
-  const extra = clamp((axes[0][2]+axes[1][2])*0.55,32,70);
-  const offset = axes.reduce((sum,[p,t,r]) =>
-    sum + side*(r+extra) - project(origin,p,t),0)/(2*Math.cos(sweep/2));
-  let center = shift(origin,mid,clamp(offset,-145,145));
+  const side =
+    sweep * project(axes[1][0], axes[0][0], mid + Math.PI / 2) > 0 ? -1 : 1;
+  const extra = clamp((axes[0][2] + axes[1][2]) * 0.55, 32, 70);
+  const offset =
+    axes.reduce(
+      (sum, [p, t, r]) => sum + side * (r + extra) - project(origin, p, t),
+      0,
+    ) /
+    (2 * Math.cos(sweep / 2));
+  let center = shift(origin, mid, clamp(offset, -145, 145));
   // Leave room for the arc when the two endplates already meet nearby.
-  for (let i=1; i<=12; i++) {
-    if (axes.every(([p,t]) => Math.abs(project(center,p,t+Math.PI/2)) >= 46)) break;
-    center = shift(origin,mid,clamp(offset,-145,145)*(1-i/12));
+  for (let i = 1; i <= 12; i++) {
+    if (
+      axes.every(
+        ([p, t]) => Math.abs(project(center, p, t + Math.PI / 2)) >= 46,
+      )
+    )
+      break;
+    center = shift(origin, mid, clamp(offset, -145, 145) * (1 - i / 12));
   }
   const parallel = degrees < 0.005;
   ctx.save();
   ctx.shadowColor = "#06131d";
   ctx.shadowBlur = 2;
-  function stroke(path,dashed=true) {
+  function stroke(path, dashed = true) {
     ctx.strokeStyle = "#fff5c0";
     ctx.lineWidth = 1.6;
-    ctx.setLineDash(dashed ? [6,4] : []);
+    ctx.setLineDash(dashed ? [6, 4] : []);
     ctx.beginPath();
     ctx.moveTo(...path[0]);
     for (const p of path.slice(1)) ctx.lineTo(...p);
     ctx.stroke();
     ctx.setLineDash([]);
   }
-  for (const [p,t,r] of axes) {
-    const u = project(center,p,t);
-    const foot = shift(p,t,u);
-    const normal = t+Math.PI/2;
-    const v = project(center,foot,normal);
+  for (const [p, t, r] of axes) {
+    const u = project(center, p, t);
+    const foot = shift(p, t, u);
+    const normal = t + Math.PI / 2;
+    const v = project(center, foot, normal);
     // Keep the measured segment solid. Extend only to the perpendicular plus a small margin.
-    for (const sign of [-1,1]) {
-      stroke([shift(p,t,sign*r),shift(p,t,sign*Math.max(r+12,sign*u+10))]);
+    for (const sign of [-1, 1]) {
+      stroke([
+        shift(p, t, sign * r),
+        shift(p, t, sign * Math.max(r + 12, sign * u + 10)),
+      ]);
     }
-    const toward = normal+(v<0 ? Math.PI : 0);
-    if (Math.abs(v)>1) {
-      stroke([foot,shift(foot,toward,parallel ? Math.abs(v) : Math.abs(v)+43)]);
-      if (Math.abs(v)>17) {
-        const edge = shift(foot,t,u>=0 ? -8 : 8);
-        stroke([edge,shift(edge,toward,8),shift(foot,toward,8)],false);
+    const toward = normal + (v < 0 ? Math.PI : 0);
+    if (Math.abs(v) > 1) {
+      stroke([
+        foot,
+        shift(foot, toward, parallel ? Math.abs(v) : Math.abs(v) + 43),
+      ]);
+      if (Math.abs(v) > 17) {
+        const edge = shift(foot, t, u >= 0 ? -8 : 8);
+        stroke([edge, shift(edge, toward, 8), shift(foot, toward, 8)], false);
       }
     }
   }
   if (!parallel) {
-    const begin = start+Math.PI/2+(Math.sin(mid+Math.PI/2)>0 ? Math.PI : 0);
+    const begin =
+      start + Math.PI / 2 + (Math.sin(mid + Math.PI / 2) > 0 ? Math.PI : 0);
     ctx.beginPath();
     ctx.strokeStyle = "#ffba47";
     ctx.lineWidth = 3;
-    ctx.arc(...center,30,begin,begin+sweep,sweep<0);
+    ctx.arc(...center, 30, begin, begin + sweep, sweep < 0);
     ctx.stroke();
   }
-  const label = index + ". Cobb " + fmt(degrees) + "°";
+  const label =
+    index + (joint ? ". Liên đốt " : ". Cobb ") + fmt(degrees) + "°";
   ctx.font = "bold 15px Arial";
   const width = ctx.measureText(label).width + 16;
-  let anchor = shift(center,mid,side*(width/2+24));
-  if (anchor[0]<width/2+3 || anchor[0]>w-width/2-3)
-    anchor = shift(center,mid,-side*(width/2+24));
-  const x = clamp(anchor[0]-width/2,3,w-width-3);
-  const y = clamp(anchor[1]-12,3,h-29);
+  let anchor = shift(center, mid, side * (width / 2 + 24));
+  if (anchor[0] < width / 2 + 3 || anchor[0] > w - width / 2 - 3)
+    anchor = shift(center, mid, -side * (width / 2 + 24));
+  const x = clamp(anchor[0] - width / 2, 3, w - width - 3);
+  const y = clamp(anchor[1] - 12, 3, h - 29);
   ctx.fillStyle = "#102633";
-  ctx.fillRect(x,y,width,25);
+  ctx.fillRect(x, y, width, 25);
   ctx.fillStyle = "#ffce70";
-  ctx.fillText(label,x+8,y+18);
+  ctx.fillText(label, x + 8, y + 18);
   ctx.restore();
 }
 export function results(s) {
@@ -96,11 +120,11 @@ export function results(s) {
     const p = m.points.map(([x, y]) => [x * dx, y * dy]);
     const [a, b, c, d] = p;
     const name = i + 1 + ". " + vi(m.name);
-    if (m.name === "Cobb angle") {
+    if (["Joint", "Cobb angle"].includes(m.name)) {
       rows.push([
         name,
         fmt(cobb(p).degrees) + "°",
-        "Góc nhỏ giữa hai đường vuông góc với hai mâm tận đã chọn.",
+        "Góc nhỏ giữa hai đường mâm tận đã chọn.",
       ]);
     } else if (m.name === "Centerline") {
       const last = p.at(-1);
@@ -193,10 +217,14 @@ export function paint(
   if (overlay) {
     function drawMark(m, index) {
       const p = m.points;
-      if (m.name === "Cobb angle") {
+      if (["Joint", "Cobb angle"].includes(m.name)) {
         line(p.slice(0, 2));
         line(p.slice(2));
-        if (index && s.showConstruction) drawCobb(ctx, p.map(pos), w, h, index);
+        if (index && s.showConstruction)
+          drawCobb(ctx, p.map(pos), w, h, index, m.name === "Joint");
+      } else if (m.fit) {
+        line(m.fit.path);
+        line(m.fit.axis, "#d59cff", true);
       } else line(m.name === "Area" && index ? [...p, p[0]] : p);
       if (m.name === "Centerline" && p.length > 1) {
         const a = p[0],

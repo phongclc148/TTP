@@ -1,7 +1,9 @@
-import { vi } from "./vi.js?v=4";
+import { vi } from "./vi.js?v=7";
 
 const definitions = {
-  "Cobb angle": "Góc nhỏ giữa hai đường vuông góc với hai mâm tận đã chọn (0°–90°).",
+  "Cobb angle":
+    "Góc nhỏ giữa hai đường vuông góc với hai mâm tận đã chọn (0°–90°).",
+  Joint: "Góc nhỏ giữa hai mâm tận đối diện của hai đốt liền kề.",
   Centerline:
     "Độ lệch ngang lớn nhất của các tâm đốt so với đường nối hai tâm đầu và cuối.",
   "Disc height":
@@ -17,10 +19,19 @@ function download(blob, filename) {
   setTimeout(() => URL.revokeObjectURL(link.href), 30000);
 }
 export function exportTable(records, results) {
-  const lines = [["Ảnh", "Hướng chụp", "Phép đo", "Kết quả", "Giải thích"]];
+  const lines = [
+    ["Ảnh", "Tỷ lệ", "Hướng chụp", "Phép đo", "Kết quả", "Giải thích"],
+  ];
   for (const s of records)
     for (const [name, value, note] of results(s))
-      lines.push([s.label, vi(s.view), name, value, note]);
+      lines.push([
+        s.label,
+        s.manual ? "Thước chuẩn" : s.spacing ? "DICOM" : "Pixel",
+        vi(s.view) || "Chưa rõ hướng",
+        name,
+        value,
+        note,
+      ]);
   const csv = lines
     .map((row) =>
       row.map((cell) => '"' + cell.replaceAll('"', '""') + '"').join(","),
@@ -81,12 +92,32 @@ export function exportStudy(records, paint, results) {
       const left = single ? 58 : iw + 88,
         width = 1182 - left;
       const y = single ? top + ih + 44 : top + 32;
-      text(s.label + "   ·   " + vi(s.view), left, y, 29, ink, true, width);
+      text(
+        s.label + "   ·   " + (vi(s.view) || "Chưa rõ hướng"),
+        left,
+        y,
+        29,
+        ink,
+        true,
+        width,
+      );
       const spacing = s.spacing
-        ? "Bước ảnh " + s.spacing.join(" × ") + " mm"
+        ? (s.manual ? "Chuẩn tay " : "Bước ảnh ") +
+          s.spacing.map((v) => Number(v.toPrecision(5))).join(" × ") +
+          " mm/px"
         : "Đo theo pixel";
       text(
-        s.image.width + " × " + s.image.height + " px    •    " + spacing,
+        s.image.width +
+          " × " +
+          s.image.height +
+          " px • " +
+          spacing +
+          " • " +
+          (s.modeName || "Gốc") +
+          " · Sáng/tương phản (%) " +
+          s.bright +
+          "/" +
+          s.contrast,
         left,
         y + 36,
         22,
