@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>TTP · Đo cột sống</title>
-    <link rel="stylesheet" href="/static/style.css?v=spine4" />
+    <link rel="stylesheet" href="/static/style.css?v=spine5" />
   </head>
   <body>
     <header>
@@ -96,8 +96,8 @@
               bấm hai điểm dọc mâm tận trên của đốt đầu, rồi hai điểm dọc mâm
               tận dưới của đốt cuối đoạn cong. Kết quả là góc nhỏ giữa hai
               đường, từ 0° đến 90°. Bật <b>Hiện hình dựng góc Cobb</b> để xem
-              nét đứt và cung góc. Khi giao điểm nằm ngoài khung, hai đường song
-              song với các mâm tận được vẽ trong ô phụ. Tùy chọn này cũng áp
+              nét đứt và cung góc. Nếu giao điểm ở xa, góc được minh họa
+              trong ô phụ bằng hai đoạn ngắn song song với hai mâm tận. Tùy chọn này cũng áp
               dụng cho PDF.
             </li>
             <li>
@@ -117,8 +117,8 @@
           </ul>
           <p>
             Dùng <b>+</b>, <b>−</b> hoặc con lăn chuột để thu phóng. Chọn
-            <b>Kéo ảnh</b> để di chuyển, <b>Vừa khung</b> để xem toàn cảnh,
-            <b>Vẽ</b> để tiếp tục đo. <b>Hoàn tác</b> bỏ điểm vừa đặt hoặc phép
+            <b>Kéo ảnh</b> để di chuyển, <b>Vừa khung</b> để xem toàn cảnh.
+            Bấm lại <b>Kéo ảnh</b> hoặc <b>Chỉnh mốc</b> đang bật để tiếp tục đo. <b>Hoàn tác</b> bỏ điểm vừa đặt hoặc phép
             đo gần nhất. <b>Xóa phép đo</b> xóa các nét đo thủ công của ảnh hiện
             tại.
           </p>
@@ -205,8 +205,7 @@
             ></label>
             <fieldset id="tools">
               <legend>Các phép đo</legend>
-              <select id="method" aria-label="Chọn phép đo"></select
-              ><button id="mark">Vẽ</button>
+              <select id="method" aria-label="Chọn phép đo"></select>
               <p id="help"></p>
               <label class="confirm" hidden id="cobbRow"
                 ><input type="checkbox" id="construction" checked />Hiện hình
@@ -228,6 +227,6 @@
       </footer>
     </main>
 
-    <script type="module" src="/static/studio.js?v=spine4"></script>
+    <script type="module" src="/static/studio.js?v=spine5"></script>
   </body>
 </html>

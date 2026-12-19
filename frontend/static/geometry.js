@@ -25,9 +25,17 @@ function drawCobb(ctx, points, w, h, index) {
     v = delta(d, c);
   const t = cross(delta(c, a), v) / cross(u, v);
   let center = [a[0] + t * u[0], a[1] + t * u[1]];
+  // Only bridge the gap between each measured segment and a nearby vertex.
+  const limit = Math.min(80, Math.min(w, h) * 0.15);
+  function gap(p, q) {
+    const len = distance(p, q);
+    if (Math.max(distance(p, center), distance(q, center)) <= len) return null;
+    return distance(p, center) < distance(q, center) ? p : q;
+  }
+  const gaps = [gap(a, b), gap(c, d)].filter(Boolean);
   const inFrame = center.every(
     (n, i) => Number.isFinite(n) && n >= 48 && n <= [w, h][i] - 48,
-  );
+  ) && gaps.every(p => distance(p, center) <= limit);
   ctx.save();
   ctx.shadowColor = "#06131d";
   ctx.shadowBlur = 3;
@@ -41,12 +49,8 @@ function drawCobb(ctx, points, w, h, index) {
     ctx.stroke();
     ctx.setLineDash([]);
   }
-  for (const [p, theta] of [
-    [a, start],
-    [c, end],
-  ]) {
-    const length = Math.hypot(w, h) * 2 + Math.hypot(...p);
-    dashed(along(p, theta, -length), along(p, theta, length));
+  if (inFrame) {
+    for (const endpoint of gaps) dashed(endpoint, center);
   }
   const mid = start + sweep / 2;
   let flip =
@@ -63,7 +67,7 @@ function drawCobb(ctx, points, w, h, index) {
     center = [left + 75, top + 56];
     flip = 0;
     for (const theta of [start, end])
-      dashed(along(center, theta, -50), along(center, theta, 50));
+      dashed(center, along(center, theta, 46));
   }
   ctx.beginPath();
   ctx.strokeStyle = "#ffba47";
@@ -74,7 +78,7 @@ function drawCobb(ctx, points, w, h, index) {
   ctx.font = "bold 15px Arial";
   const width = ctx.measureText(label).width + 16;
   const anchor = inFrame
-    ? along(center, mid + flip, 69)
+    ? along(center, mid + flip, 45 + width / 2)
     : [center[0], center[1] + 65];
   const x = Math.max(3, Math.min(w - width - 3, anchor[0] - width / 2));
   const y = Math.max(3, Math.min(h - 29, anchor[1] - 12));

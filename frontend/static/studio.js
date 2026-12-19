@@ -1,7 +1,7 @@
 import { exportStudy, exportTable } from "./report.js?v=4";
 import { vi, errorLabel } from "./vi.js?v=4";
 
-import { results, paint } from "./geometry.js?v=4";
+import { results, paint } from "./geometry.js?v=5";
 const $ = (id) => document.getElementById(id);
 const status = (text) => ($("status").textContent = text);
 const canvas = $("canvas");
@@ -255,9 +255,9 @@ function setTool(name) {
     $(id).classList.toggle("selected", name === id);
   $("help").textContent =
     name === "edit"
-      ? "Kéo các điểm vàng để chỉnh mốc. Bấm Vẽ để tiếp tục đo."
+      ? "Kéo các điểm vàng để chỉnh mốc. Bấm lại Chỉnh mốc để tiếp tục đo."
       : name === "pan"
-        ? "Kéo để di chuyển ảnh. Bấm Vẽ để trở về chế độ đo."
+        ? "Kéo để di chuyển ảnh. Bấm lại Kéo ảnh để tiếp tục đo."
         : help[s.method];
   draw();
 }
@@ -265,7 +265,6 @@ $("method").onchange = () => {
   s.method = $("method").value;
   setTool("mark");
 };
-$("mark").onclick = () => setTool("mark");
 for (const name of ["pan", "edit"])
   $(name).onclick = () => setTool(tool === name ? "mark" : name);
 function draw() {
